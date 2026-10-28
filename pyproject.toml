@@ -44,6 +44,13 @@ dependencies = [
   "python-statemachine",
 ]
 
+[project.optional-dependencies]
+dev = [
+  "mkdocs-material==9.7.0",
+  "mkdocstrings-python",
+  "ruff",
+]
+
 [project.scripts]
 hermes-cli = "hermes.cli:app"
 

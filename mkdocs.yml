@@ -2,8 +2,8 @@ site_name: "HERMES"
 site_url: https://yudayev.com/hermes
 site_author: Maxim Yudayev
 site_description: >-
-    Architecture overview, user guides and tutorials for the use of HERMES
-    realtime physiological sensing and edge AI processing framework
+  Architecture overview, user guides and tutorials for the use of HERMES
+  realtime physiological sensing and edge AI processing framework
 copyright: Copyright &copy; 2025 Maxim Yudayev and KU Leuven e-Media Research Lab
 
 # Will inject a GitHub stats link in top navigation bar
@@ -14,42 +14,43 @@ copyright: Copyright &copy; 2025 Maxim Yudayev and KU Leuven e-Media Research La
 nav:
   - Home: index.md
   - Architecture:
-    - Overview: architecture/index.md
+      - Overview: architecture/index.md
   - Getting started:
-    - firststeps/index.md
-    - Changelog: firststeps/changelog.md
-    - License: firststeps/license.md
-    - Contributing: firststeps/contributing.md
-    - "Tutorials":
-      - firststeps/tutorials/index.md
-      - Data acquisition: firststeps/tutorials/acquisition.md
-      - Closed-loop AI worker: firststeps/tutorials/ai-worker.md
-      - Data annotation: firststeps/tutorials/annotation.md
+      - firststeps/index.md
+      - Changelog: firststeps/changelog.md
+      - License: firststeps/license.md
+      - Contributing: firststeps/contributing.md
+      - "Tutorials":
+          - firststeps/tutorials/index.md
+          - Data acquisition: firststeps/tutorials/acquisition.md
+          - Closed-loop AI worker: firststeps/tutorials/ai-worker.md
+          - Data annotation: firststeps/tutorials/annotation.md
   - API:
-    - api/index.md
-    - Base:
-      - api/base/index.md
-      - Broker: api/base/broker.md
-      - Stream: api/base/stream.md
-      - Storage: api/base/storage.md
-      - Delay estimator: api/base/delay_estimator.md
-    - Nodes:
-      - api/nodes/index.md
-      - Node: api/nodes/node.md
-      - Producer: api/nodes/producer.md
-      - Consumer: api/nodes/consumer.md
-      - Pipeline: api/nodes/pipeline.md
-    - Datastructures: 
-      - api/datastructures/index.md
-      - Cache: api/datastructures/cache.md
-      - FIFO: api/datastructures/fifo.md
-    - Utils: 
-      - api/utils/index.md
+      - api/index.md
+      - Base:
+          - api/base/index.md
+          - Broker: api/base/broker.md
+          - Data container: api/base/data_container.md
+          - Storage: api/base/storage.md
+          - Delay estimator: api/base/delay_estimator.md
+      - Nodes:
+          - api/nodes/index.md
+          - Node: api/nodes/node.md
+          - Producer: api/nodes/producer.md
+          - Consumer: api/nodes/consumer.md
+          - Pipeline: api/nodes/pipeline.md
+      - Datastructures:
+          - api/datastructures/index.md
+          - SharedMemory: api/datastructures/shared_memory.md
+          - Cache: api/datastructures/cache.md
+          - FIFO: api/datastructures/fifo.md
+      - Utils:
+          - api/utils/index.md
   - Help desk:
-    - Current limitations: helpdesk/limitations.md
-    - Known issues: helpdesk/issues.md
-    - Roadmap: helpdesk/roadmap.md
-    - FAQs: helpdesk/faq.md
+      - Current limitations: helpdesk/limitations.md
+      - Known issues: helpdesk/issues.md
+      - Roadmap: helpdesk/roadmap.md
+      - FAQs: helpdesk/faq.md
 
 extra_css:
   - stylesheets/extra.css
@@ -121,7 +122,7 @@ markdown_extensions:
       custom_fences:
         - name: mermaid
           class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format 
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.details
   - pymdownx.tabbed:
       alternate_style: true
