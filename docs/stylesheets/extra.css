@@ -182,3 +182,95 @@
   margin-bottom: 1.5rem;
   font-style: italic;
 }
+
+/* ==========================================================================
+   University & Research Institution Infinite Logo Carousel
+   ========================================================================== */
+
+.university-carousel-container {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  margin: 1.8rem 0 2rem 0;
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
+}
+
+.university-carousel-heading {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--md-default-fg-color--lighter);
+  margin-bottom: 1rem;
+}
+
+.university-carousel-track {
+  display: flex;
+  width: max-content;
+  user-select: none;
+}
+
+.university-carousel-slide {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 3.5rem;
+  padding-right: 3.5rem;
+  animation: university-marquee 45s linear infinite;
+  will-change: transform;
+}
+
+.university-carousel-container:hover .university-carousel-slide {
+  animation-play-state: paused;
+}
+
+@keyframes university-marquee {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.university-logo-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  filter: grayscale(100%);
+  opacity: 0.65;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  text-decoration: none;
+  color: var(--md-typeset-color);
+}
+
+.university-logo-item:hover {
+  filter: grayscale(0%);
+  opacity: 1;
+  transform: translateY(-2px) scale(1.04);
+}
+
+.university-logo-item img,
+.university-logo-item svg {
+  height: 36px;
+  max-width: 170px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+/* Light / Dark Mode Adapters for Logos with White Inherent Fills */
+[data-md-color-scheme="default"] .logo-white-stroke {
+  filter: invert(0.85);
+}
+
+[data-md-color-scheme="default"] .university-logo-item:hover .logo-white-stroke {
+  filter: invert(0.85);
+}

@@ -46,11 +46,11 @@ On a single host (e.g., streaming from a sensor handler process to a closed-loop
 
 <div class="hermes-grid">
   <div>
-    <img src="../assets/images/latency_intra_freq.png" alt="Intra-host Latency vs Frequency" width="100%" />
+    <img src="../../assets/images/latency_intra_freq.png" alt="Intra-host Latency vs Frequency" width="100%" />
     <div class="figure-caption">Figure 1: Intra-host latency across streaming frequencies (10 Hz to 2,000 Hz). Latency remains flat and deterministic at &lt; 10 µs.</div>
   </div>
   <div>
-    <img src="../assets/images/latency_intra_msgsize.png" alt="Intra-host Latency vs Message Size" width="100%" />
+    <img src="../../assets/images/latency_intra_msgsize.png" alt="Intra-host Latency vs Message Size" width="100%" />
     <div class="figure-caption">Figure 2: Intra-host latency across payload sizes (64 B to 1 MB). Zero-copy memory views incur zero serialization overhead.</div>
   </div>
 </div>
@@ -67,11 +67,11 @@ Across separate physical computers connected over local network interfaces:
 
 <div class="hermes-grid">
   <div>
-    <img src="../assets/images/latency_inter_freq.png" alt="Inter-host Latency vs Frequency" width="100%" />
+    <img src="../../assets/images/latency_inter_freq.png" alt="Inter-host Latency vs Frequency" width="100%" />
     <div class="figure-caption">Figure 3: Inter-host latency over Gigabit Ethernet and Wi-Fi across frequencies. Median network latency remains below 1.2 ms.</div>
   </div>
   <div>
-    <img src="../assets/images/latency_inter_msgsize.png" alt="Inter-host Latency vs Message Size" width="100%" />
+    <img src="../../assets/images/latency_inter_msgsize.png" alt="Inter-host Latency vs Message Size" width="100%" />
     <div class="figure-caption">Figure 4: Inter-host latency vs payload size. Compressed message packing maintains predictable throughput up to multi-megabyte streams.</div>
   </div>
 </div>
@@ -87,7 +87,7 @@ Across separate physical computers connected over local network interfaces:
 To ensure multi-host data can be combined for scientific analysis without manual post-hoc alignment:
 
 <div align="center">
-  <img src="../assets/images/sync_ntp.png" alt="NTP Synchronization Stability" width="75%" />
+  <img src="../../assets/images/sync_ntp.png" alt="NTP Synchronization Stability" width="75%" />
 </div>
 <div class="figure-caption">Figure 5: Time offset distribution between Master and Slave hosts running local NTP barrier synchronization. Offsets are tightly bounded within ± 0.4 ms over multi-hour recording trials.</div>
 

@@ -4,7 +4,7 @@ site_author: Maxim Yudayev
 site_description: >-
   Architecture overview, user guides and tutorials for the use of HERMES
   realtime physiological sensing and edge AI processing framework
-copyright: Copyright &copy; 2025 Maxim Yudayev and KU Leuven e-Media Research Lab
+copyright: 'Copyright &copy; 2026 <a href="https://yudayev.com" target="_blank" rel="noopener">Maxim Yudayev</a>'
 
 # Will inject a GitHub stats link in top navigation bar
 # repo_name: maximyudayev/hermes
