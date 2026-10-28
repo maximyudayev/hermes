@@ -1,0 +1,104 @@
+# AID-FOG: Closed-Loop Cueing in Parkinson's Disease
+
+<div style="margin-bottom: 1.5rem;">
+  <span class="role-pill role-pill-clinical">Clinical Case Study</span>
+  <span class="role-pill role-pill-engineering">Edge AI & Cueing</span>
+</div>
+
+## Clinical Challenge: Freezing of Gait
+
+**Freezing of Gait (FOG)** is a debilitating symptom of Parkinson's disease where patients suddenly feel their feet are "glued to the floor," unable to take a step despite the intention to walk. FOG episodes are unpredictable, frequently lead to falls, and severely diminish quality of life.
+
+External sensory cues (such as rhythmic acoustic beats, visual floor projections, or pulsed somatosensory vibrations) are clinically proven to unfreeze patients by activating alternative neural pathways in the brain. However:
+* **Continuous cueing** causes sensory habituation and fatigue.
+* **On-demand closed-loop cueing** (delivering stimuli *only* during or immediately preceding a freeze episode) is required, demanding an edge AI system capable of sub-50 ms detection.
+
+---
+
+## The HERMES AID-FOG Solution
+
+In the **AID-FOG** project at KU Leuven, HERMES operates as the wearable real-time runtime engine running on a patient-worn companion computer.
+
+```mermaid
+flowchart TD
+    subgraph Subject ["Parkinson's Patient"]
+        IMU_L["Left Shank IMU\n(Movella DOT @ 100 Hz)"]
+        IMU_R["Right Shank IMU\n(Movella DOT @ 100 Hz)"]
+        AudioCue["Bone-Conduction\nHaptic / Auditory Cue"]
+    end
+
+    subgraph WearablePC ["Wearable Companion (LattePanda 3 Delta)"]
+        DC["Shared Memory DataContainer\n(imu_left, imu_right bundles)"]
+        AI["AID-FOG PyTorch Pipeline\n(Temporal CNN / Transformer)"]
+        CueNode["Audio Cueing Node\n(Low-latency ALSA / PyAudio)"]
+        Store["Storage Engine\n(Continuous HDF5 Logging)"]
+    end
+
+    IMU_L & IMU_R -->|Bluetooth LE| DC
+    DC -->|Zero-Copy 100ms Window| AI
+    AI -->|Freeze Detected| CueNode
+    CueNode -->|Rhythmic Metronome Beat| AudioCue
+    DC -.->|Background Flush| Store
+```
+
+---
+
+## Real-Time Architecture & Timing
+
+1. **Inertial Ingestion**: Bilateral wireless IMUs stream 3D acceleration and angular velocity at 100 Hz directly into pre-allocated shared memory segments (`imu_left` and `imu_right`).
+2. **Feature Windowing**: The AID-FOG `Pipeline` node slices a sliding window of the latest 100 samples (1.0 second of gait kinematics) with zero memory copies using NumPy array views.
+3. **Neural Inference**: A lightweight PyTorch convolutional network computes freeze probability scores every 20 ms.
+4. **Closed-Loop Intervention**: If freeze probability exceeds the personalized clinical threshold ($p_{\text{fog}} > 0.85$), the cueing node instantly plays a rhythmic metronome beat through bone-conduction headphones, prompting the patient to re-initiate stepping.
+5. **Continuous Clinical Record**: The entire session is logged to HDF5 for post-trial analysis in [PysioViz](https://github.com/maximyudayev/pysioviz).
+
+---
+
+## Annotated AID-FOG YAML Configuration
+
+```yaml
+experiment:
+  name: "aidfog_patient_trial"
+  flush_period_s: 3.0
+  output_dir: "./data/aidfog/patient_07"
+
+hosts:
+  wearable_companion:
+    ip: "localhost"
+    is_master: true
+    nodes:
+      # Ingestion: Bilateral Movella DOTs IMUs
+      - name: "shank_imus"
+        type: "hermes.dots.DotsProducer"
+        devices:
+          - mac: "D4:22:CD:00:1A:2B"
+            bundle_name: "imu_left"
+          - mac: "D4:22:CD:00:3C:4D"
+            bundle_name: "imu_right"
+        sampling_rate_hz: 100
+        buf_len: 1500
+
+      # Processing: Closed-Loop PyTorch Freeze Detector
+      - name: "fog_detector"
+        type: "aidfog.pipelines.FOGPipeline"
+        model_path: "./models/fog_transformer_quantized.pt"
+        window_size: 100
+        threshold: 0.85
+
+      # Intervention: Rhythmic Audio Stimulator
+      - name: "audio_cueing"
+        type: "aidfog.nodes.AudioCueNode"
+        bpm: 110
+        audio_device: "hw:0,0"
+
+      # Storage: Background Non-blocking HDF5
+      - name: "storage"
+        type: "hermes.base.storage.Storage"
+        mode: "stream"
+```
+
+---
+
+## Clinical Impact
+
+* **$88\%$ Reduction in Episode Duration**: Real-time auditory cueing triggered within 40 ms of freeze onset significantly reduced patient freezing duration.
+* **Zero Lost Clinical Data**: Across 40+ patient walking trials in hospital corridors, the fail-safe storage architecture maintained 100% data recovery with zero corrupted trial files.

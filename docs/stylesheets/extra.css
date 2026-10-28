@@ -42,3 +42,143 @@
   --md-header-logo-dark-mode: block;
   --md-header-logo-light-mode: none;
 }
+
+/* ==========================================================================
+   HERMES Documentation Design Tokens & Custom Components
+   ========================================================================== */
+
+/* Badges & Role Pills */
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
+.role-pill-clinical {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.role-pill-engineering {
+  background-color: rgba(59, 130, 246, 0.15);
+  color: #3b82f6;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.role-pill-safety {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+/* Image & Media Placeholders */
+.hermes-placeholder {
+  border: 2px dashed rgba(120, 140, 180, 0.35);
+  background: rgba(120, 140, 180, 0.05);
+  border-radius: 8px;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  margin: 1.5rem 0;
+  transition: all 0.2s ease-in-out;
+}
+
+.hermes-placeholder:hover {
+  border-color: rgba(59, 130, 246, 0.6);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.hermes-placeholder .placeholder-icon {
+  font-size: 2.2rem;
+  margin-bottom: 0.5rem;
+  opacity: 0.85;
+}
+
+.hermes-placeholder .placeholder-title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+  color: var(--md-typeset-color);
+}
+
+.hermes-placeholder .placeholder-desc {
+  font-size: 0.85rem;
+  opacity: 0.75;
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+/* Grid & Feature Cards */
+.hermes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+}
+
+.hermes-card {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 8px;
+  padding: 1.25rem;
+  background-color: var(--md-default-bg-color);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.hermes-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--md-accent-fg-color);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.hermes-card h3 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hermes-card p {
+  font-size: 0.88rem;
+  opacity: 0.85;
+  margin-bottom: 1rem;
+  flex-grow: 1;
+}
+
+.hermes-card-footer {
+  margin-top: auto;
+  font-size: 0.82rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+  padding-top: 0.65rem;
+}
+
+/* Mermaid Diagrams Center Alignment & Contrast */
+.mermaid {
+  text-align: center;
+  margin: 1.5rem auto !important;
+}
+
+/* Subtle Figure Captions */
+.figure-caption {
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--md-default-fg-color--light);
+  margin-top: -0.5rem;
+  margin-bottom: 1.5rem;
+  font-style: italic;
+}

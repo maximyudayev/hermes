@@ -6,74 +6,175 @@ hide:
 ---
 
 <div align="center">
-  <img src="assets/logo_light.png" alt="HERMES Logo" width="400" id="logo-light" />
-  <img src="assets/logo_dark.png" alt="HERMES Logo" width="400" id="logo-dark" />
+  <img src="assets/logo_light.png" alt="HERMES Logo" width="420" id="logo-light" />
+  <img src="assets/logo_dark.png" alt="HERMES Logo" width="420" id="logo-dark" />
   
   <h3><strong>H</strong>eterogeneous <strong>E</strong>dge <strong>R</strong>ealtime <strong>M</strong>easurement and <strong>E</strong>xecution <strong>S</strong>ystem</h3>
   
-  <p><em>A Unified Open-Source Framework for Realtime Multimodal Physiological Sensing, Edge AI, and Intervention in Closed-Loop Smart Healthcare Applications</em></p>
+  <p><em>A Unified Framework for Realtime Multimodal Physiological Sensing, Edge AI, and Clinical Closed-Loop Interventions</em></p>
+
+  <p>
+    <a href="clinical/"><span class="role-pill role-pill-clinical">🩺 Clinical & Trials Track</span></a>
+    <a href="architecture/"><span class="role-pill role-pill-engineering">⚙️ Systems Engineering Track</span></a>
+    <a href="case_studies/"><span class="role-pill role-pill-safety">🏥 Proven In-The-Loop Deployments</span></a>
+  </p>
 </div>
 
 <hr />
 
-## Overview
+## Designed for Health-Tech & Wearable Robotics
 
-**HERMES** (named after the Greek god of communication and speed) is a high-performance Python-based middleware framework designed to coordinate distributed, multi-sensor systems. It enables synchronized, real-time data acquisition, edge AI inference, and closed-loop feedback or intervention for smart healthcare, medical-tech, and human-in-the-loop applications.
+**HERMES** (named after the herald of speed, communication, and information) is a high-performance Python-native distributed middleware framework designed from first principles for **multimodal physiological sensing**, **low-latency edge AI stream processing**, and **closed-loop clinical actuation**.
 
-By utilizing a multiprocessing, zero-copy architecture and a hierarchical network synchronization scheme, HERMES achieves:
-*   **Sub-millisecond data alignment** across heterogeneous wired/wireless devices (e.g., IMUs, EEG, EMG, Pupil Labs smartglasses, cameras).
-*   **Zero-copy local data sharing** via shared memory circular buffers, maximizing throughput and minimizing processing latency.
-*   **Edge AI integration**, allowing PyTorch and other deep learning models to be easily wrapped in closed-loop pipelines.
-*   **Robust multi-host synchronization**, automatically managing connections and starting distributed experiments simultaneously across the local network.
+Unlike traditional robotics frameworks (such as ROS) that struggle with Python's Global Interpreter Lock (GIL) and heavy serialization penalties for high-frequency biomedical streams, HERMES pairs **zero-copy shared memory circular buffers** with **distributed network barrier synchronization**.
 
-<div align="center">
-  <img src="assets/images/overview.png" alt="HERMES Distributed Host Architecture" width="80%" />
-  <br>
-  <em>Figure 1: High-level overview of the HERMES distributed architecture and data flow on a single host.</em>
+```mermaid
+flowchart LR
+    subgraph Sensing ["Multimodal Bio-Sensing"]
+        sEMG["Cometa sEMG\n(2000 Hz)"]
+        IMU["Movella DOTs / Xsens\n(100 Hz)"]
+        CAM["Basler Cameras\n(120 FPS Video)"]
+        BIO["TMSi EEG / ECG\n(4000 Hz)"]
+    end
+
+    subgraph Core ["HERMES Edge Engine"]
+        SHM["Zero-Copy Shared Memory\nLockable Bundled Rings"]
+        AI["Edge AI Pipeline\n(PyTorch / Heuristic Control)"]
+        HDF5[("Continuous HDF5 & MKV\nPeriodic Aligned Flush")]
+    end
+
+    subgraph Actuation ["Realtime Clinical Intervention"]
+        EXO["Robotic Exoskeleton\n(Torque Assistance)"]
+        FOG["Parkinson's Cueing\n(Acoustic / Somatosensory)"]
+        FES["Neurostimulation / FES"]
+    end
+
+    Sensing -->|Isolated Handler Process| SHM
+    SHM -->|Zero-Copy Views| AI
+    SHM -->|Async Offload| HDF5
+    AI -->|Sub-20ms Decision| Actuation
+```
+
+---
+
+## Tailored For Both Sides of the Operating Table
+
+<div class="hermes-grid">
+  <div class="hermes-card">
+    <h3>🩺 For Clinicians & Trial Leads</h3>
+    <p>
+      Run complex, multi-device clinical trials with bulletproof data integrity. Even during network disconnects or accidental power outages, experiments auto-recover and data loss is strictly bounded.
+    </p>
+    <ul>
+      <li><strong>Zero Data Loss Guarantee:</strong> Bounded to the local flush period (&lt; 5s).</li>
+      <li><strong>Post-Hoc Data Recovery:</strong> CLI repair tools for unfinalized HDF5 & MKV files.</li>
+      <li><strong>Visual Node Designer:</strong> Configure trials without touching code or YAML.</li>
+      <li><strong>Emergency Stops:</strong> Instant single-keypress clinician safety aborts.</li>
+    </ul>
+    <div class="hermes-card-footer">
+      <a href="clinical/">Explore Clinical Track →</a>
+    </div>
+  </div>
+
+  <div class="hermes-card">
+    <h3>⚙️ For Robotics & Systems Engineers</h3>
+    <p>
+      Deterministic, multi-process architecture engineered to eliminate GIL contention, achieve microsecond IPC latencies, and orchestrate heterogeneous nodes over local networks.
+    </p>
+    <ul>
+      <li><strong>Zero-Copy Shared Memory:</strong> Lockable bundled rings mapped as NumPy views.</li>
+      <li><strong>Distributed Barrier Sync:</strong> Master-Slave FSM over SSH and ZeroMQ.</li>
+      <li><strong>PyTorch Edge Wrapper:</strong> Drop-in streaming inference for closed-loop control.</li>
+      <li><strong>Out-of-Band Storage:</strong> Concurrent background flushing with zero pipeline stalls.</li>
+    </ul>
+    <div class="hermes-card-footer">
+      <a href="architecture/">Explore Engineering Track →</a>
+    </div>
+  </div>
 </div>
 
 ---
 
-## Core Features
+## Proven In Clinical Closed-Loop Deployments
 
-=== "Data Acquisition"
-    Simultaneously ingest data from multiple commercial and custom sensors.
-    
-    *   **Validated Integrations**: Out-of-the-box support for Pupil Labs, Basler cameras, Movella DOTs, Xsens MoCap, Cometa sEMG, Moticon pressure insoles, and TMSi physiological signals.
-    *   **Custom Extensibility**: Easy-to-use namespace templates to integrate new sensors in minutes.
+HERMES is not a theoretical prototype. It serves as the real-time runtime engine powering major clinical research projects at KU Leuven's e-Media Research Lab:
 
-=== "Edge AI Processing"
-    Run low-latency, real-time inference at the edge.
-    
-    *   **Reactive & Async Pipes**: Process incoming data synchronously as it arrives, or generate feedback asynchronously.
-    *   **PyTorch Wrapper**: Built-in support to run deep learning model inference in closed loops.
+<div class="hermes-grid">
+  <div class="hermes-card">
+    <h3>🧠 AID-FOG: Parkinson's Gait Cueing</h3>
+    <p>
+      Continuous bilateral shank/foot IMU streaming paired with an edge neural classifier to detect <strong>Freezing of Gait (FOG)</strong> in Parkinson's patients and trigger immediate closed-loop rhythmic sensory cueing.
+    </p>
+    <div class="hermes-card-footer">
+      <a href="case_studies/aidfog/">Read AID-FOG Case Study →</a>
+    </div>
+  </div>
 
-=== "Synchronized Logging"
-    Continuous recording with zero-copy buffer sharing.
-    
-    *   **Hierarchical HDF5**: Clean structured format for multi-channel numerical sensor data.
-    *   **FFmpeg Integration**: Stream and encode high-resolution video/audio to MKV/MP4 and MP3 files asynchronously.
+  <div class="hermes-card">
+    <h3>🦾 RevalExo: Exoskeleton Robotics</h3>
+    <p>
+      Multi-channel sEMG decoding and kinematic stream integration running on an onboard companion computer to command real-time assistive torque on a powered lower-limb rehabilitation exoskeleton.
+    </p>
+    <div class="hermes-card-footer">
+      <a href="case_studies/revalexo/">Read RevalExo Case Study →</a>
+    </div>
+  </div>
 
-=== "Distributed Spawning"
-    Orchestrate multi-device experiments from a single master console.
-    
-    *   **SSH Orchestration**: Master automatically connects, configures, and launches slave nodes over the local network.
-    *   **Barrier Synchronization**: FSM-based Broker coordination ensures all devices begin capturing and processing synchronously.
+  <div class="hermes-card">
+    <h3>📊 AidWear: Ambulatory Telemetry</h3>
+    <p>
+      Longitudinal multi-sensor data capture across distributed wearable hosts, streaming physiological signals and multi-camera optical validation data continuously to disk with sub-millisecond temporal alignment.
+    </p>
+    <div class="hermes-card-footer">
+      <a href="case_studies/aidwear/">Read AidWear Case Study →</a>
+    </div>
+  </div>
+</div>
+
+<div class="hermes-placeholder">
+  <div class="placeholder-icon">📸</div>
+  <div class="placeholder-title">Figure: Clinical Experimental Deployments</div>
+  <div class="placeholder-desc">
+    Snapshot showing synchronized multimodal data streams (IMU, sEMG, video) captured across 4 distributed hosts during an active exoskeleton gait trial.
+  </div>
+</div>
+<div class="figure-caption">Realtime multimodal data alignment across 4 distributed hosts: LattePanda wearable companion, Raspberry Pi exoskeleton controller, MoCap PC, and multi-camera rig.</div>
 
 ---
 
-## Where to Go Next?
+## Multimodal Sensor & Device Hub
 
-*   **[Getting Started](firststeps/index.md)**: Install the core framework, set up NTP synchronization, and run your first experiment.
-*   **[Architecture Details](architecture/index.md)**: Read how HERMES is designed from the ground up for low-latency zero-copy streaming.
-*   **[Tutorials](firststeps/tutorials/index.md)**: Explore hands-on guides for capturing data, creating an AI worker, and annotating datasets.
-*   **[API Reference](api/index.md)**: Deep dive into the classes, methods, and utilities.
+HERMES provides pre-built, production-tested streaming adapters across the gold standards of physiological sensing, biomechanics, and video acquisition:
+
+| Domain | Integrated Subpackages & Hardware |
+| :--- | :--- |
+| **Biomechanics & MoCap** | `hermes-dots` (Movella DOTs), `hermes-mvn` (Xsens MVN Suit), `hermes-awinda`, `hermes-vicon` (Vicon Nexus) |
+| **Physiology & Electrophysiology** | `hermes-cometa` (WavePlus wireless sEMG), `hermes-tmsi` (SAGA EEG/EMG), `hermes-moticon` (OpenGo pressure insoles), `hermes-moxy` (NIRS Muscle O2) |
+| **Vision & Eye-Tracking** | `hermes-pupillabs` (Pupil Labs Core eye tracking), `hermes-basler` (Industrial USB3/GigE cameras) |
+| **Edge AI & Closed Loop** | `hermes-torch` (PyTorch streaming wrapper), `hermes-gui` (Live telemetry stream dashboard) |
+| **Annotation & Post-Processing** | `pysioviz` (PyQt6-based multi-stream visualizer and AI label generator) |
+
+👉 **[Browse the Full Ecosystem & Plugin Hub →](ecosystem/index.md)**
 
 ---
 
-## Citation
+## Quick Installation
 
-If you use HERMES in your research or product, please cite our preprint:
+```bash
+# Install HERMES core framework
+pip install pysio-hermes
+
+# Add hardware or AI subpackages as needed
+pip install pysio-hermes-torch
+pip install pysio-hermes-dots
+pip install pysio-hermes-cometa
+```
+
+---
+
+## Citation & Academic Reference
+
+If you use HERMES in your scientific studies, clinical trials, or robotics implementations, please cite:
 
 ```bibtex
 @preprint{yudayev2026hermes,
