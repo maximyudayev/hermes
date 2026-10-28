@@ -18,39 +18,39 @@ If sensor ingestion loops or AI control pipelines were to write directly to disk
 ## The Collaborative Storage Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph ProducerProc ["Producer / Pipeline Node Process"]
         direction TB
-        HW["Hardware Sensor Loop\n(e.g., 2000 Hz sEMG)"]
+        HW["Hardware Sensor Loop<br/>(e.g., 2000 Hz sEMG)"]
         HeadPtr["write_head Pointer"]
-        HW -->|Lock Mutex & Write Sample| HeadPtr
+        HW -->|"Lock Mutex & Write"| HeadPtr
     end
 
     subgraph SharedMem ["Shared Memory Segment (RAM)"]
         direction TB
         RingBuf[("[Sample 0] [Sample 1] ... [Sample N]")]
         Mutex{{"Per-Bundle Mutex"}}
+        HeadPtr -.->|"Direct Write"| RingBuf
     end
 
     subgraph StorageProc ["Storage Background Process"]
         direction TB
-        Timer["Periodic Flush Trigger\n(flush_period_s = 5.0 s)"]
+        Timer["Periodic Flush Trigger<br/>(flush_period_s = 5.0 s)"]
         TailPtr["read_tail Pointer"]
         AsyncQueue["AsyncIO I/O Task Queue"]
-        H5Worker["HDF5 Aligned Writer\n(Dynamic Dataset Resizing)"]
-        FFmpegWorker["FFmpeg Subprocess Pipe\n(MKV / MP4 Encoder)"]
+        H5Worker["HDF5 Aligned Writer<br/>(Dynamic Dataset Resizing)"]
+        FFmpegWorker["FFmpeg Subprocess Pipe<br/>(MKV / MP4 Encoder)"]
         
-        Timer -->|1. Acquire Mutex| Mutex
-        Mutex -->|2. Read Unflushed Slice| TailPtr
-        TailPtr -->|3. Release Mutex (< 10 µs)| Mutex
-        TailPtr -->|4. Push Memory Slice| AsyncQueue
+        Timer -->|"1. Acquire Mutex"| Mutex
+        RingBuf -->|"2. Read Slice"| TailPtr
+        TailPtr -->|"3. Release Mutex (sub-10 µs)"| Mutex
+        TailPtr -->|"4. Push Memory Slice"| AsyncQueue
         AsyncQueue --> H5Worker
         AsyncQueue --> FFmpegWorker
     end
 
-    ProducerProc <== POSIX Shared Memory ==> StorageProc
-    H5Worker --> DiskH5[("sensor_data.h5\n(Structured Arrays)")]
-    FFmpegWorker --> DiskMKV[("video_camera.mkv\n(H.264 / MJPEG)")]
+    H5Worker --> DiskH5[("sensor_data.hdf5<br/>(Structured Arrays)")]
+    FFmpegWorker --> DiskMKV[("video_camera.mkv<br/>(H.264 / MJPEG)")]
 ```
 
 ---
@@ -69,13 +69,15 @@ The `Producer` node process and the `Storage` background process run in separate
 ## 2. Dynamic HDF5 Chunk Resizing
 
 Traditional HDF5 datasets require a fixed size upfront. In clinical trials of unpredictable duration, this poses two risks:
-* Pre-allocating an enormous file wastes gigabytes of disk space and creates sparse file corruption risks.
-* Allocating too small causes crashes when the experiment runs longer than expected.
+
+- Pre-allocating an enormous file wastes gigabytes of disk space and creates sparse file corruption risks.
+- Allocating too small causes crashes when the experiment runs longer than expected.
 
 HERMES utilizes **extensible HDF5 chunked datasets** (`maxshape=(None, ...)`):
-* Data is written in optimized contiguous chunks (e.g., blocks of 1,000 samples).
-* When the current dataset boundary is approached, HERMES dynamically increments the dataset dimension on the fly.
-* Timestamps (`toa_s`) are indexed alongside numerical channels, allowing random-access time slicing during post-hoc analysis.
+
+- Data is written in optimized contiguous chunks (e.g., blocks of 1,000 samples).
+- When the current dataset boundary is approached, HERMES dynamically increments the dataset dimension on the fly.
+- Timestamps (`toa_s`) are indexed alongside numerical channels, allowing random-access time slicing during post-hoc analysis.
 
 ---
 
@@ -88,10 +90,11 @@ To guarantee zero buffer overflows, the shared memory buffer length **must satis
 $$\text{BufLen} \ge \left\lceil f_s \times (T_{\text{flush}} + T_{\text{jitter}}) \right\rceil \times S_{\text{margin}}$$
 
 Where:
-* $f_s$: Sensor sampling rate in Hertz (e.g., 2,000 Hz).
-* $T_{\text{flush}}$: Configured storage flush interval in seconds (e.g., 5.0 s).
-* $T_{\text{jitter}}$: Worst-case OS disk write latency / filesystem stall margin (typically 2.0 s).
-* $S_{\text{margin}}$: Safety headroom multiplier ($\ge 2.0$ for double-buffering protection).
+
+- $f_s$: Sensor sampling rate in Hertz (e.g., 2,000 Hz).
+- $T_{\text{flush}}$: Configured storage flush interval in seconds (e.g., 5.0 s).
+- $T_{\text{jitter}}$: Worst-case OS disk write latency / filesystem stall margin (typically 2.0 s).
+- $S_{\text{margin}}$: Safety headroom multiplier ($\ge 2.0$ for double-buffering protection).
 
 ### Concrete Buffer Sizing Guide:
 
@@ -102,6 +105,5 @@ Where:
 | **TMSi SAGA (High-Res EEG)** | 4,000 Hz | 2.0 s | **32,000 samples** | $\approx 8.2\,\text{MB}$ |
 | **Basler Camera (1080p Video)** | 120 FPS | 2.0 s | **600 frames** (Index Ring) + 128 MB Raw Byte Ring | $\approx 130\,\text{MB}$ |
 
-> [!WARNING]
-> **What Happens If `buf_len` Is Too Small?**
-> If `buf_len` is configured smaller than $f_s \times T_{\text{flush}}$, the write head will lap the read tail before the background storage process can drain the memory. HERMES detects this condition, flags an overflow warning, and safely advances the read tail, preventing memory corruption at the cost of dropped historical frames. Always provide at least $2\times$ headroom!
+!!! warning "What Happens If `buf_len` Is Too Small?"
+    If `buf_len` is configured smaller than $f_s \times T_{\text{flush}}$, the write head will lap the read tail before the background storage process can drain the memory. HERMES detects this condition, flags an overflow warning, and safely advances the read tail, preventing memory corruption at the cost of dropped historical frames. Always provide at least $2\times$ headroom!

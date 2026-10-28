@@ -61,8 +61,8 @@ If your experiment collects or streams video or audio, **FFmpeg** must be instal
 
 For experiments involving multiple distributed hosts (e.g., streaming IMUs from a wearable companion and motion capture from a separate laptop), **sub-millisecond data synchronization is mandatory**. All host clocks must sync to a local NTP time server.
 
-> [!IMPORTANT]
-> Synchronization offsets should ideally be under **1 millisecond**. Under typical network loads, standard internet NTP pools can drift. Setting up a dedicated local NTP server on your router or one of your wired host machines is highly recommended.
+!!! info "Local NTP Server Recommendation"
+    Synchronization offsets should ideally be under **1 millisecond**. Under typical network loads, standard internet NTP pools can drift. Setting up a dedicated local NTP server on your router or one of your wired host machines is highly recommended.
 
 ### Linux (Chrony)
 Configure Chrony to force immediate steps and sync to the local NTP server:
@@ -178,5 +178,5 @@ hermes-cli -o C:\Path\To\Output\Directory -f examples/dummy_master.yml
 ### Runtime Controls:
 To gracefully terminate the experiment and save all remaining data, type **`Q`** and press **`Enter`** in the Master Broker terminal.
 
-> [!CAUTION]
-> Avoid terminating the process abruptly using `Ctrl+C` if possible. Terminating abruptly can leave shared memory segments un-unlinked, causing memory leaks, and may corrupt open HDF5 files or leave FFmpeg video files unplayable.
+!!! caution "Graceful Teardown"
+    Avoid terminating the process abruptly using `Ctrl+C` if possible. Terminating abruptly can leave shared memory segments un-unlinked, causing memory leaks, and may corrupt open HDF5 files or leave FFmpeg video files unplayable.

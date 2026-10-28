@@ -1,11 +1,29 @@
 ---
+title: "HERMES: The Multimodal Backbone for Your Clinical Data Collection and Closed-Loop AI Healthcare Systems"
 hide:
   - navigation
   - toc
   - footer
 ---
 
-<div align="center">
+<style>
+  /* Hide auto-generated Home heading */
+  .md-content__inner > h1:first-child {
+    display: none !important;
+  }
+  /* Eliminate excess top whitespace between navbar and logo */
+  .md-main__inner {
+    margin-top: 0 !important;
+  }
+  .md-content__inner {
+    padding-top: 0.6rem !important;
+  }
+  .hero-logo-container {
+    margin-top: 0.5rem;
+  }
+</style>
+
+<div align="center" class="hero-logo-container">
   <img src="assets/logo_light.png" alt="HERMES Logo" width="420" id="logo-light" />
   <img src="assets/logo_dark.png" alt="HERMES Logo" width="420" id="logo-dark" />
   
@@ -79,35 +97,6 @@ It establishes the foundation for health data pipelines and wearable intelligent
 </div>
 <div class="figure-caption">Overview of translational monitoring-to-intervention clinical pathways enabled with HERMES.</div>
 
-<!--
-```mermaid
-flowchart LR
-    subgraph Sensing ["Multimodal Bio-Sensing"]
-        sEMG["Delsys sEMG\n(4000 Hz)"]
-        IMU["MVN Analyze / Xsens\n(60 Hz)"]
-        CAM["Basler Cameras\n(120 FPS Video)"]
-        BIO["TMSi EEG / ECG\n(1000 Hz)"]
-    end
-
-    subgraph Core ["HERMES Edge Engine"]
-        SHM["Zero-Copy Shared Memory\nLockable Bundled Rings"]
-        AI["Edge AI Pipeline\n(PyTorch / Heuristic Control)"]
-        HDF5[("Continuous HDF5 & MKV\nPeriodic Aligned Flush")]
-    end
-
-    subgraph Actuation ["Realtime Clinical Intervention"]
-        EXO["Robotic Exoskeleton\n(Torque Assistance)"]
-        FOG["Parkinson's Cueing\n(Acoustic / Somatosensory)"]
-        FES["Neurostimulation / FES"]
-    end
-
-    Sensing -->|Isolated Handler Process| SHM
-    SHM -->|Zero-Copy Views| AI
-    SHM -->|Async Offload| HDF5
-    AI -->|Sub-20ms Decision| Actuation
-```
--->
-
 ---
 
 ## Tailored For Both Sides of Healthcare Applications
@@ -116,12 +105,12 @@ flowchart LR
   <div class="hermes-card">
     <h3>🩺 For Clinicians & Trial Leads</h3>
     <p>
-      Run complex, multi-device clinical trials with bulletproof data integrity. Even during network disconnects or accidental power outages, experiments auto-recover and data loss is strictly bounded.
+      Run complex, multi-sensor clinical trials with reliable synchronized data. Even during accidental device outages, experimental data is safely stored.
     </p>
     <ul>
-      <li><strong>Zero Data Loss Guarantee:</strong> Bounded to the local flush period (&lt; 5s).</li>
-      <li><strong>Post-Hoc Data Recovery:</strong> CLI repair tools for unfinalized HDF5 & MKV files.</li>
-      <li><strong>Visual Node Designer:</strong> Configure trials without touching code or YAML.</li>
+      <li><strong>Zero Data Loss Guarantee:</strong> Bounded to your setting (e.g. 5s).</li>
+      <li><strong>Post-Hoc Data Recovery:</strong> Data repair tools for corrupted sensors and video files.</li>
+      <li><strong>Visual Node Designer:</strong> Configure trials without touching code.</li>
       <li><strong>Emergency Stops:</strong> Instant single-keypress clinician safety aborts.</li>
     </ul>
     <div class="hermes-card-footer">
@@ -132,13 +121,13 @@ flowchart LR
   <div class="hermes-card">
     <h3>⚙️ For AI & Robotics Engineers</h3>
     <p>
-      Deterministic, multi-process architecture engineered to eliminate GIL contention, achieve microsecond IPC latencies, and orchestrate heterogeneous nodes over local networks.
+      Modular pipeline architecture with efficient data handling to build real-time closed-loop intervention applications at lower engineering risks and deploy on physical hardware.
     </p>
     <ul>
-      <li><strong>Zero-Copy Shared Memory:</strong> Lockable bundled rings mapped as NumPy views.</li>
-      <li><strong>Distributed Barrier Sync:</strong> Master-Slave FSM over SSH and ZeroMQ.</li>
-      <li><strong>PyTorch Edge Wrapper:</strong> Drop-in streaming inference for closed-loop control.</li>
-      <li><strong>Out-of-Band Storage:</strong> Concurrent background flushing with zero pipeline stalls.</li>
+      <li><strong>Zero-Copy Shared Memory:</strong> Efficient thread-safe datastructures.</li>
+      <li><strong>Distributed Multi-Device Setup:</strong> Connect multiple devices on the network for collaborative interventions.</li>
+      <li><strong>PyTorch On-Device Wrapper:</strong> Drop-in your trained AI model directly for closed-loop action.</li>
+      <li><strong>Out-of-Band Storage:</strong> Concurrent background data flushing with zero pipeline stalls.</li>
     </ul>
     <div class="hermes-card-footer">
       <a href="architecture/">Explore Engineering Track →</a>
@@ -187,14 +176,10 @@ HERMES is not a theoretical prototype. It serves as the real-time runtime engine
   </div>
 </div>
 
-<div class="hermes-placeholder">
-  <div class="placeholder-icon">📸</div>
-  <div class="placeholder-title">Figure: Clinical Experimental Deployments</div>
-  <div class="placeholder-desc">
-    Snapshot showing synchronized multimodal data streams (IMU, sEMG, video) captured across 4 distributed hosts during an active exoskeleton gait trial.
-  </div>
+<div align="center">
+  <img src="assets/images/synchronization.png" alt="Snapshot showing synchronized multimodal data streams (IMU, sEMG, video) captured across 4 distributed hosts during an active exoskeleton gait trial" width="85%" />
 </div>
-<div class="figure-caption">Realtime multimodal data alignment across 4 distributed hosts: LattePanda wearable companion, Raspberry Pi exoskeleton controller, MoCap PC, and multi-camera rig.</div>
+<div class="figure-caption">Realtime 1-hour multimodal data alignment across 4 distributed hosts: NVIDIA Jetson wearable, Raspberry Pi exoskeleton, MoCap PC, and multi-camera rig.</div>
 
 ---
 

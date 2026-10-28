@@ -7,44 +7,46 @@
 
 ## Multi-Host Coordination Without Manual Chaos
 
-In complex biomechatronic setups, hardware is inherently distributed across multiple computing platforms:
-* A **Master Workstation** managing experiment logging and operator UI.
-* A **Wearable Companion PC** (e.g., LattePanda 3 Delta or Jetson Orin Nano) worn in a backpack.
-* An **Embedded Robot Controller** (e.g., Raspberry Pi 5 or STM32/Linux SBC) driving exoskeleton actuators.
-* A **Motion Capture Laptop** interfacing Vicon or optical high-speed cameras.
+In complex biomechatronic setups, hardware is inherently distributed across multiple connected computing devices:
 
-Manually starting terminals across four computers, synchronizing system clocks, and coordinating start triggers within milliseconds is error-prone. **HERMES automates the entire distributed lifecycle via an integrated Master-Slave Broker Finite State Machine (FSM).**
+ - A **Master Workstation** managing experiment logging and operator UI.
+ - A **Wearable Companion** (e.g., NVIDIA Jetson or LattePanda 3 Delta) worn on the body.
+ - An **Embedded Robot Controller** (e.g., Raspberry Pi, FPGA, or an SBC) driving the wearable robot.
+ - A **Motion Capture Laptop** interfacing Vicon, inertial MoCap or optical high-speed cameras.
+
+Manually starting terminals across four computers, synchronizing system clocks, and coordinating start triggers within milliseconds is error-prone. **HERMES orchestrates the entire distributed lifecycle.**
 
 ---
 
 ## Distributed Network Topology
 
 ```mermaid
-graph TD
+flowchart TB
     subgraph MasterHost ["Master Workstation (192.168.0.110)"]
-        MB["Master Broker Process"]
-        MN1["Local Producer Node"]
-        MS["Master Storage Flusher"]
+        MB["Master Broker"]
+        MN1["MVN Xsens Producer"]
+        MS["Storage"]
     end
 
-    subgraph Slave1 ["Wearable Companion PC (192.168.0.102)"]
-        SB1["Slave Broker Daemon"]
-        SN1["Movella DOTs Producer"]
+    subgraph Slave1 ["Wearable AI Companion (192.168.0.102)"]
+        SB1["Slave Broker"]
+        SN1["Smartglasses Producer"]
         SN2["PyTorch AI Pipeline"]
     end
 
-    subgraph Slave2 ["Exoskeleton Embedded PC (192.168.0.105)"]
-        SB2["Slave Broker Daemon"]
-        SN3["Actuator Motor CAN Node"]
+    subgraph Slave2 ["Embedded Controller (192.168.0.105)"]
+        SB2["Slave Broker"]
+        SN3["Exoskeleton Monolith"]
     end
 
-    MB <==>|SSH Tunnel Auto-Spawn| SB1
-    MB <==>|SSH Tunnel Auto-Spawn| SB2
+    MB -->|"SSH Tunnel Auto-Spawn"| SB1
+    MB -->|"SSH Tunnel Auto-Spawn"| SB2
 
-    MB <-->|ZeroMQ TCP :5555-:5558\nXPUB/XSUB Control & Sync| SB1
-    MB <-->|ZeroMQ TCP :5555-:5558\nXPUB/XSUB Control & Sync| SB2
+    MB <-->|"ZMQ TCP Ports 42065-42075<br/>XPUB/XSUB Control & Sync"| SB1
+    MB <-->|"ZMQ TCP Ports 42065-42075<br/>XPUB/XSUB Control & Sync"| SB2
 
-    SB1 <-->|Telemetry Stream (ZeroMQ)| SB2
+    MB -->|"IMU Stream"| SB1
+    SB1 -->|"AI Predictions Stream"| SB2
 ```
 
 ---
@@ -115,13 +117,14 @@ The core of each Broker is governed by a deterministic state machine:
 ```
 
 1. **`InitState`**: The Broker binds the 4 standard ZeroMQ coordination ports:
-   * `PORT_FRONTEND` (`5555`): Ingestion for local node publishers.
-   * `PORT_BACKEND` (`5556`): Outgoing broadcast for local node subscribers.
-   * `PORT_SYNC_HOST` (`5557`): Cross-broker handshake and clock agreement barrier.
-   * `PORT_KILL` (`5558`): Out-of-band high-priority termination and emergency stop signal.
+   * `PORT_FRONTEND` (`42070`): Ingestion for local node publishers.
+   * `PORT_BACKEND` (`42069`): Outgoing broadcast for local node subscribers.
+   * `PORT_SYNC_HOST` (`42071`): In-host handshake and setup barrier.
+   * `PORT_SYNC_REMOTE` (`42072`): Cross-broker handshake and clock agreement barrier.
+   * `PORT_KILL` (`42066`): Out-of-band high-priority termination and emergency stop signal.
 2. **`SyncNodeBarrierState`**: The broker blocks until all local processes declared in the YAML configuration check in via `CMD_HELLO`.
 3. **`SyncBrokerBarrierState`**: Once local nodes are verified, Slave Brokers check in with the Master Broker over TCP. If a slave drops or times out, the master displays the exact unreachable IP.
 4. **`SubscribeState`**: Global topic mappings are resolved. Sockets configure subscription filters (`zmq.SUBSCRIBE`) so that high-bandwidth streams are routed only to the hosts that explicitly require them.
-5. **`WaitStartState`**: To eliminate millisecond launch offsets caused by thread scheduling, the Master Broker sets an absolute target execution timestamp ($T_{\text{start}} = \text{now} + 3.0\,\text{s}$). All hosts enter a precision spin-wait loop until NTP clock reaches $T_{\text{start}}$, firing their capture loops at the identical microsecond.
+5. **`WaitStartState`**: To eliminate millisecond launch offsets caused by thread scheduling, the Master Broker sets an absolute target execution timestamp (\(T_{\text{start}} = \text{now} + 5.0\,\text{s}\)). All hosts enter a precision spin-wait loop until NTP clock reaches \(T_{\text{start}}\), firing their capture loops at the identical microsecond.
 6. **`RunningState`**: Real-time steady state. Periodic heartbeats ensure node health.
 7. **`KillState` / `JoinState`**: Upon receiving an abort signal, the broker sends `CMD_STOP` to every node, releases shared memory locks, waits for the background `Storage` processes to finalize HDF5 trailers, and terminates remote SSH sessions cleanly.

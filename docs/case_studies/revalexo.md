@@ -1,4 +1,4 @@
-# RevalExo: Closed-Loop Exoskeleton Control
+# RevalExo: Robotic Rehabilitation Exoskeleton
 
 <div style="margin-bottom: 1.5rem;">
   <span class="role-pill role-pill-clinical">Clinical Case Study</span>

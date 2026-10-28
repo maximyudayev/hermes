@@ -37,5 +37,5 @@ To make debugging easier, when the Master Broker spawns Slave Brokers on remote 
 *   **Windows**: Spawns remote sessions in a new interactive `cmd` console window.
 *   **Linux**: Attempts to launch remote sessions inside a `gnome-terminal` console.
 
-> [!WARNING]
-> Because Linux spawning defaults to `gnome-terminal`, it requires a graphical desktop session (X11/Wayland) to be running on the slave device. Spawning will fail if the slave host is operating in a pure headless mode. To run on headless Linux slaves, users must override the command script or launch the slave broker manually via terminal commands.
+!!! warning "Headless Linux Requirement"
+    Because Linux spawning defaults to `gnome-terminal`, it requires a graphical desktop session (X11/Wayland) to be running on the slave device. Spawning will fail if the slave host is operating in a pure headless mode. To run on headless Linux slaves, users must override the command script or launch the slave broker manually via terminal commands.

@@ -67,9 +67,8 @@ class MySensorDataContainer(DataContainer):
 
 ## Step 2: Implement the Hardware `Handler` Process
 
-> [!CAUTION]
-> **Never run blocking hardware I/O directly in the Node process.**
-> Serial, BLE, CAN, or vendor SDK polling must run in an isolated background process to prevent stalling the ZeroMQ messaging engine.
+!!! danger "Never Run Blocking Hardware I/O in the Node Process"
+    Serial, BLE, CAN, or vendor SDK polling must run in an isolated background process (`launch_handler`) to prevent stalling the ZeroMQ messaging engine.
 
 Create `my_sensor/handler.py`:
 

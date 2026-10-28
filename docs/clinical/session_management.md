@@ -20,6 +20,7 @@ hermes-cli run experiment.yml
 ```
 
 When this command executes:
+
 1. The **Master Broker** starts and initializes the local network ports.
 2. It automatically logs into all remote hosts (such as an exoskeleton companion computer or wearable backpack) via SSH and starts their respective slave processes.
 3. All devices complete a barrier synchronization handshake.
@@ -72,6 +73,7 @@ flowchart TD
 ## 3. Graceful Trial Completion
 
 When the patient finishes their trial protocol:
+
 1. Press `Ctrl + C` or enter `q` in the master terminal.
 2. The Master Broker broadcasts a synchronized `CMD_STOP` packet to all local and remote nodes.
 3. Every node flushes any remaining buffered samples from its shared memory ring buffer to disk.

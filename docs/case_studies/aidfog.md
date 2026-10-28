@@ -1,4 +1,4 @@
-# AID-FOG: Closed-Loop Cueing in Parkinson's Disease
+# AID-FOG: Longitudinal Monitoring of Freezing of Gait
 
 <div style="margin-bottom: 1.5rem;">
   <span class="role-pill role-pill-clinical">Clinical Case Study</span>
@@ -10,6 +10,7 @@
 **Freezing of Gait (FOG)** is a debilitating symptom of Parkinson's disease where patients suddenly feel their feet are "glued to the floor," unable to take a step despite the intention to walk. FOG episodes are unpredictable, frequently lead to falls, and severely diminish quality of life.
 
 External sensory cues (such as rhythmic acoustic beats, visual floor projections, or pulsed somatosensory vibrations) are clinically proven to unfreeze patients by activating alternative neural pathways in the brain. However:
+
 * **Continuous cueing** causes sensory habituation and fatigue.
 * **On-demand closed-loop cueing** (delivering stimuli *only* during or immediately preceding a freeze episode) is required, demanding an edge AI system capable of sub-50 ms detection.
 
@@ -45,13 +46,13 @@ flowchart TD
 
 ## Real-Time Architecture & Timing
 
-1. **Inertial Ingestion**: Bilateral wireless IMUs stream 3D acceleration and angular velocity at 100 Hz directly into pre-allocated shared memory segments (`imu_left` and `imu_right`).
-2. **Feature Windowing**: The AID-FOG `Pipeline` node slices a sliding window of the latest 100 samples (1.0 second of gait kinematics) with zero memory copies using NumPy array views.
-3. **Neural Inference**: A lightweight PyTorch convolutional network computes freeze probability scores every 20 ms.
-4. **Closed-Loop Intervention**: If freeze probability exceeds the personalized clinical threshold ($p_{\text{fog}} > 0.85$), the cueing node instantly plays a rhythmic metronome beat through bone-conduction headphones, prompting the patient to re-initiate stepping.
+1. **Inertial Ingestion**: Bilateral shank and foot, and a pelvis wireless IMUs stream 3D acceleration and angular velocity at 60 Hz directly into the mini wearable computer.
+2. **Feature Windowing**: The AID-FOG `Pipeline` node emits new IMU samples with zero memory copies into an AI input ring buffer.
+3. **Neural Inference**: A real-time TCN network computes current freezing probability under 5 ms.
+4. **Closed-Loop Intervention**: If freeze probability exceeds the personalized clinical threshold of the hysteresis filter, the earbuds node sends a BLE cueing command to the patient's earbuds to play on-demand a rhythmic tone, prompting the patient to re-initiate stepping.
 5. **Continuous Clinical Record**: The entire session is logged to HDF5 for post-trial analysis in [PysioViz](https://github.com/maximyudayev/pysioviz).
 
----
+<!-- ---
 
 ## Annotated AID-FOG YAML Configuration
 
@@ -94,11 +95,11 @@ hosts:
       - name: "storage"
         type: "hermes.base.storage.Storage"
         mode: "stream"
-```
+``` -->
 
 ---
 
 ## Clinical Impact
 
-* **$88\%$ Reduction in Episode Duration**: Real-time auditory cueing triggered within 40 ms of freeze onset significantly reduced patient freezing duration.
-* **Zero Lost Clinical Data**: Across 40+ patient walking trials in hospital corridors, the fail-safe storage architecture maintained 100% data recovery with zero corrupted trial files.
+<!-- * **$88\%$ Reduction in Episode Duration**: Real-time auditory cueing triggered within 40 ms of freeze onset significantly reduced patient freezing duration.
+* **Zero Lost Clinical Data**: Across 40+ patient walking trials in hospital corridors, the fail-safe storage architecture maintained 100% data recovery with zero corrupted trial files. -->

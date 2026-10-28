@@ -2,8 +2,9 @@ site_name: "HERMES"
 site_url: https://yudayev.com/hermes
 site_author: Maxim Yudayev
 site_description: >-
-  Architecture overview, user guides and tutorials for the use of HERMES
-  realtime physiological sensing and edge AI processing framework
+  The multimodal backbone for your clinical data collection and closed-loop
+  AI healthcare systems. Architecture overview, user guides and tutorials
+  for the use of HERMES realtime physiological sensing and edge AI processing framework
 copyright: 'Copyright &copy; 2026 <a href="https://yudayev.com" target="_blank" rel="noopener">Maxim Yudayev</a>'
 
 # Will inject a GitHub stats link in top navigation bar
@@ -28,9 +29,9 @@ nav:
       - Fault Tolerance & Fail-Safes: architecture/safety_fail_safes.md
   - Clinical Case Studies:
       - Overview: case_studies/index.md
-      - "AID-FOG: Parkinson's Cueing": case_studies/aidfog.md
-      - "RevalExo: Exoskeleton Robotics": case_studies/revalexo.md
-      - "AidWear: Ambulatory Telemetry": case_studies/aidwear.md
+      - "RevalExo: Rehabiliation Exoskeleton": case_studies/revalexo.md
+      - "AidWear: Daily Active Prosthesis": case_studies/aidwear.md
+      - "AID-FOG: Longitudinal Parkinson's Monitoring": case_studies/aidfog.md
   - Ecosystem & Plugins:
       - Overview: ecosystem/index.md
       - PyTorch Edge AI: ecosystem/ai_torch.md
@@ -82,6 +83,8 @@ extra_css:
 
 extra_javascript:
   - javascripts/extra.js
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
 theme:
   name: material
@@ -162,6 +165,8 @@ markdown_extensions:
   - pymdownx.keys
   - pymdownx.mark
   - pymdownx.tilde
+  - pymdownx.arithmatex:
+      generic: true
 
 plugins:
   - mkdocstrings:

@@ -28,6 +28,7 @@ flowchart LR
 
 ### 2. Sensor Placement & Skin Preparation
 For electrophysiological sensors (e.g., Cometa WavePlus sEMG or TMSi EEG/EMG):
+
 1. **Skin Cleansing**: Clean the skin over target muscle bellies thoroughly using 70% isopropyl alcohol wipes.
 2. **Impedance Check**: Ensure electrode adhesive is firmly in contact with the skin to prevent motion artifacts during dynamic gait.
 3. **IMU Alignment**: Secure wireless inertial units (e.g., Movella DOTs) with non-elastic straps over flat bony landmarks (e.g., anterior-medial shank, dorsum of the foot) with the designated reference axis pointing along the segment's anatomical forward direction.
@@ -63,6 +64,7 @@ Once the dry run completes, inspect the output directory to confirm that `.h5` f
 ## 4. Subject Ingestion & Calibration Routine
 
 During patient testing, follow a standard initial movement routine:
+
 1. **Neutral Pose (3 seconds)**: Have the subject stand upright and motionless for 3 seconds. This establishes baseline IMU gravity vectors and resting sEMG baselines.
 2. **Synchronization Stamp (Optional)**: If using external optical cameras not directly connected to HERMES, have the subject perform a single firm heel strike or foot tap to provide an easily identifiable optical and inertial impulse.
 3. **Begin Trial**: Signal the master console operator to initiate recording.

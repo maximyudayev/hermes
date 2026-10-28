@@ -10,6 +10,7 @@
 In clinical research—whether assessing neurological motor impairment, recording continuous physiological signals, or testing wearable intervention devices—**data loss and trial aborts are unacceptable**. Patient fatigue, strict clinical protocols, and limited trial windows mean that every recording session must count.
 
 Traditional research setups often rely on separate, uncoordinated software for each piece of equipment (e.g., one proprietary software for sEMG, another for optical motion capture, and a third for video). This fragmentation introduces:
+
 1. **Clock Drift & Desynchronization**: Unsynchronized timestamps across recording laptops.
 2. **Fragile Workflow**: If one system crashes, the entire trial is desynchronized or ruined.
 3. **Complex Manual Overhead**: Trial leads must manually press "record" across multiple computers.
@@ -35,6 +36,7 @@ Every sample recorded in HERMES—whether from a wireless foot insole, an onboar
 
 ### 2. Zero Unrecoverable Data Loss
 HERMES does not wait until the end of a 60-minute trial to save your data to disk. The system continuously writes data to disk in periodic flushes (typically every 2 to 5 seconds). If a sensor runs out of battery, a cable is bumped, or a patient steps out of range:
+
 * **The experiment continues running** and automatically re-establishes the link when the device reconnects.
 * **Prior data is already securely flushed to disk**.
 * In the worst-case scenario of a sudden power outage, at most **one flush period** of data is affected.

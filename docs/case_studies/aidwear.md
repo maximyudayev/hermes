@@ -1,4 +1,4 @@
-# AidWear: Longitudinal Ambulatory Sensing
+# AidWear: Daily-use Active Leg Prosthesis
 
 <div style="margin-bottom: 1.5rem;">
   <span class="role-pill role-pill-clinical">Clinical Case Study</span>

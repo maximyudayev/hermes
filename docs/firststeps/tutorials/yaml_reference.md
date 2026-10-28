@@ -9,8 +9,8 @@
 
 Every experiment in HERMES is driven by a single YAML configuration file. This document provides a complete, annotated reference template explaining each parameter.
 
-> [!TIP]
-> **For Clinicians**: If you prefer not to write or edit YAML files manually, the **HERMES Visual Node Diagramming Tool** generates and validates this exact configuration structure automatically through a drag-and-drop interface.
+!!! tip "For Clinicians: Zero-Code Configuration"
+    If you prefer not to write or edit YAML files manually, the **HERMES Visual Node Diagramming Tool** generates and validates this exact configuration structure automatically through a drag-and-drop interface.
 
 ---
 

@@ -274,3 +274,17 @@
 [data-md-color-scheme="default"] .university-logo-item:hover .logo-white-stroke {
   filter: invert(0.85);
 }
+/* ==========================================================================
+   Landing Page Hero Whitespace & Heading Compression
+   ========================================================================== */
+
+.md-content__inner > h1:first-child:has(+ .hero-logo-container),
+.md-content__inner > h1:first-child:has(+ div > #logo-light),
+.md-content__inner > h1:first-child:has(+ div > #logo-dark) {
+  display: none !important;
+}
+
+.hero-logo-container {
+  margin-top: 0;
+  padding-top: 0.2rem;
+}
