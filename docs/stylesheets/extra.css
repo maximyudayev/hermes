@@ -274,17 +274,91 @@
 [data-md-color-scheme="default"] .university-logo-item:hover .logo-white-stroke {
   filter: invert(0.85);
 }
+
 /* ==========================================================================
    Landing Page Hero Whitespace & Heading Compression
    ========================================================================== */
 
-.md-content__inner > h1:first-child:has(+ .hero-logo-container),
-.md-content__inner > h1:first-child:has(+ div > #logo-light),
-.md-content__inner > h1:first-child:has(+ div > #logo-dark) {
+.md-content__inner>h1:first-child:has(+ .hero-logo-container),
+.md-content__inner>h1:first-child:has(+ div > #logo-light),
+.md-content__inner>h1:first-child:has(+ div > #logo-dark) {
   display: none !important;
 }
 
 .hero-logo-container {
   margin-top: 0;
   padding-top: 0.2rem;
+}
+
+
+/* ==========================================================================
+   Ecosystem Subpackage Platform Compatibility Badges
+   ========================================================================== */
+
+.hermes-card-platforms {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: auto;
+  margin-bottom: 0.75rem;
+}
+
+.hermes-card-platforms .platform-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--md-default-fg-color--lighter);
+  margin-right: 0.2rem;
+  opacity: 0.85;
+}
+
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 4px;
+  background-color: var(--md-default-fg-color--lightest);
+  color: var(--md-default-fg-color--lighter);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: help;
+}
+
+.platform-badge svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+  display: block;
+}
+
+.platform-badge:hover {
+  background-color: var(--md-accent-fg-color);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
+}
+
+/* WIP / In-Development Platform Badge Modifier */
+.platform-badge--wip {
+  opacity: 0.32;
+  background-color: transparent;
+  border: 1px dashed var(--md-default-fg-color--lighter);
+  color: var(--md-default-fg-color--lighter);
+  box-shadow: none;
+  cursor: help;
+}
+
+.platform-badge--wip svg {
+  opacity: 0.85;
+}
+
+.platform-badge--wip:hover {
+  opacity: 0.7;
+  background-color: var(--md-default-fg-color--lightest);
+  border-color: var(--md-default-fg-color--light);
+  color: var(--md-default-fg-color);
+  transform: translateY(-1px);
+  box-shadow: none;
 }

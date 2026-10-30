@@ -1,0 +1,217 @@
+[project]
+site_name = "HERMES"
+site_url = "https://yudayev.com/hermes"
+site_author = "Maxim Yudayev"
+site_description = "The multimodal backbone for your clinical data collection and closed-loop AI healthcare systems. Architecture overview, user guides and tutorials for the use of HERMES realtime physiological sensing and edge AI processing framework"
+copyright = 'Copyright &copy; 2026 <a href="https://yudayev.com" target="_blank" rel="noopener">Maxim Yudayev</a>'
+
+repo_name = "maximyudayev/hermes"
+repo_url = "https://github.com/maximyudayev/hermes"
+
+extra_css = [
+  "stylesheets/extra.css",
+]
+
+extra_javascript = [
+  "javascripts/extra.js",
+  "javascripts/mathjax.js",
+]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Clinical Trials" = [
+    { "Overview" = "clinical/index.md" },
+    { "Trial Setup & Checklist" = "clinical/study_setup.md" },
+    { "Visual Node Designer" = "clinical/visual_designer.md" },
+    { "Session Management & Safety" = "clinical/session_management.md" },
+    { "Data Recovery & Integrity" = "clinical/data_recovery.md" },
+  ]},
+  { "Architecture" = [
+    { "Overview" = "architecture/index.md" },
+    { "Zero-Copy Shared Memory" = "architecture/shared_memory.md" },
+    { "Distributed Broker & Handshake" = "architecture/distributed_broker.md" },
+    { "Storage Engine & Buffer Sizing" = "architecture/storage_engine.md" },
+    { "Realtime Latency & Benchmarks" = "architecture/timing_latency.md" },
+    { "Fault Tolerance & Fail-Safes" = "architecture/safety_fail_safes.md" },
+  ]},
+  { "Clinical Case Studies" = [
+    { "Overview" = "case_studies/index.md" },
+    { "RevalExo: Rehabilitation Exoskeleton" = "case_studies/revalexo.md" },
+    { "AID-FOG: Longitudinal Parkinson's Monitoring" = "case_studies/aidfog.md" },
+    { "AidWear: Daily-Use Leg Prosthesis" = "case_studies/aidwear.md" },
+  ]},
+  { "Ecosystem & Plugins" = [
+    { "Overview" = "ecosystem/index.md" },
+    { "MoCap & Biomechanics" = "ecosystem/mocap_sensors.md" },
+    { "Physiological Sensors" = "ecosystem/physiological.md" },
+    { "Video & Audio" = "ecosystem/video_audio.md" },
+    { "PyTorch Edge AI" = "ecosystem/ai_torch.md" },
+    { "PysioViz Data Annotation" = "ecosystem/pysioviz.md" },
+  ]},
+  { "Getting started & Tutorials" = [
+    { "Getting started" = "firststeps/index.md" },
+    { "Tutorials Hub" = "firststeps/tutorials/index.md" },
+    { "Building a Sensor Node (6-Step Recipe)" = "firststeps/tutorials/first_producer.md" },
+    { "Closed-Loop Intervention Pipeline" = "firststeps/tutorials/ai-worker.md" },
+    { "Data Acquisition Tutorial" = "firststeps/tutorials/acquisition.md" },
+    { "PysioViz Annotation Tutorial" = "firststeps/tutorials/annotation.md" },
+    { "Distributed Multi-Host Setup" = "firststeps/tutorials/multi_host.md" },
+    { "YAML Configuration Reference" = "firststeps/tutorials/yaml_reference.md" },
+    { "Changelog" = "firststeps/changelog.md" },
+    { "Contributing" = "firststeps/contributing.md" },
+    { "License" = "firststeps/license.md" },
+  ]},
+  { "API" = [
+    { "Overview" = "api/index.md" },
+    { "Base" = [
+      { "Overview" = "api/base/index.md" },
+      { "Broker" = "api/base/broker.md" },
+      { "Data container" = "api/base/data_container.md" },
+      { "Storage" = "api/base/storage.md" },
+      { "Delay estimator" = "api/base/delay_estimator.md" },
+    ]},
+    { "Nodes" = [
+      { "Overview" = "api/nodes/index.md" },
+      { "Node" = "api/nodes/node.md" },
+      { "Producer" = "api/nodes/producer.md" },
+      { "Consumer" = "api/nodes/consumer.md" },
+      { "Pipeline" = "api/nodes/pipeline.md" },
+    ]},
+    { "Datastructures" = [
+      { "Overview" = "api/datastructures/index.md" },
+      { "SharedMemory" = "api/datastructures/shared_memory.md" },
+      { "Cache" = "api/datastructures/cache.md" },
+      { "FIFO" = "api/datastructures/fifo.md" },
+    ]},
+    { "Utils" = "api/utils/index.md" },
+  ]},
+  { "Help desk" = [
+    { "Current limitations" = "helpdesk/limitations.md" },
+    { "Known issues" = "helpdesk/issues.md" },
+    { "Roadmap" = "helpdesk/roadmap.md" },
+    { "FAQs" = "helpdesk/faq.md" },
+  ]},
+]
+
+[project.theme]
+custom_dir = "docs/overrides"
+language = "en"
+favicon = "assets/favicon_bkp.png"
+logo = "assets/logo_light.png"
+
+features = [
+  "content.code.annotate",
+  "content.code.copy",
+  "content.code.select",
+  "content.tabs.link",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[project.theme.font]
+text = "Inter"
+code = "JetBrains Mono"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.extra]
+logo_light = "assets/logo_light.png"
+logo_dark = "assets/logo_dark.png"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/maximyudayev/hermes"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/python"
+link = "https://pypi.org/project/pysio-hermes/"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/linkedin-in"
+link = "https://linkedin.com/in/maxim-yudayev"
+
+[[project.extra.social]]
+icon = "octicons/globe-24"
+link = "https://yudayev.com"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+toc.permalink = true
+toc.toc_depth = 4
+pymdownx.arithmatex.generic = true
+pymdownx.betterem = {}
+pymdownx.caret = {}
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.magiclink = {}
+pymdownx.mark = {}
+pymdownx.smartsymbols = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true
+pymdownx.tasklist.custom_checkbox = true
+pymdownx.tilde = {}
+
+[project.plugins.mkdocstrings]
+enabled = true
+default_handler = "python"
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+backlinks = "tree"
+docstring_section_style = "table"
+heading_level = 1
+inherited_members = true
+line_length = 88
+merge_init_into_class = false
+parameter_headings = true
+relative_crossrefs = true
+scoped_crossrefs = true
+separate_signature = true
+show_bases = true
+show_inheritance_diagram = true
+show_root_full_path = false
+show_root_heading = true
+show_signature_annotations = true
+show_signature_type_parameters = true
+show_source = false
+show_symbol_type_heading = true
+show_symbol_type_toc = true
+signature_crossrefs = true
+summary = true
+type_parameter_headings = true
+unwrap_annotated = true
+docstring_options.ignore_init_summary = true

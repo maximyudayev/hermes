@@ -22,17 +22,6 @@ HERMES was developed and validated in real-world human-subject studies at KU Leu
   </div>
 
   <div class="hermes-card">
-    <h3>📊 AidWear</h3>
-    <p>
-      <strong>Daily-use Active Leg Prosthesis</strong><br>
-      AI and human-in-the-loop enabled powered transfemoral/-tibial prosthesis for use in CYBATHLON activities of daily living.
-    </p>
-    <div class="hermes-card-footer">
-      <a href="aidwear/">View AidWear Deployment →</a>
-    </div>
-  </div>
-
-  <div class="hermes-card">
     <h3>🧠 AID-FOG</h3>
     <p>
       <strong>Longitudinal Monitoring of Freezing of Gait</strong><br>
@@ -42,17 +31,28 @@ HERMES was developed and validated in real-world human-subject studies at KU Leu
       <a href="aidfog/">View AID-FOG Deployment →</a>
     </div>
   </div>
+
+  <div class="hermes-card">
+    <h3>🦿 AidWear</h3>
+    <p>
+      <strong>Daily-use Active Leg Prosthesis</strong><br>
+      AI and human-in-the-loop enabled powered transfemoral/-tibial prosthesis for use in CYBATHLON activities of daily living.
+    </p>
+    <div class="hermes-card-footer">
+      <a href="aidwear/">View AidWear Deployment →</a>
+    </div>
+  </div>
 </div>
 
 ---
 
 ## Architectural Comparison Across Deployments
 
-| Project | Target Clinical Condition | Sensing Hardware | Compute Hardware | Real-Time Intervention |
-| :--- | :--- | :--- | :--- | :--- |
-| **[RevalExo](revalexo.md)** | Stroke / Gait Impairment | 16-channel Cometa sEMG (2000 Hz) + joint encoders | Onboard Exoskeleton PC (Raspberry Pi 5 / Jetson) | Adaptive knee/hip assistive torque commands via CAN bus |
-| **[AidWear](aidwear.md)** | Daily Life Ambulatory Monitoring | IMUs, ECG/PPG, eye tracker, multi-view cameras | Distributed Master PC + Wearable backpack SBC | Longitudinal high-fidelity data logging with zero data loss |
-| **[AID-FOG](aidfog.md)** | Parkinson's Disease (Freezing of Gait) | Bilateral shank/foot IMUs (100 Hz), smart glasses | Wearable companion computer (LattePanda 3 Delta) | On-body auditory / somatosensory rhythmic cueing |
+| Project                     | Target Clinical Condition              | Sensing Hardware                                  | Compute Hardware                                 | Real-Time Intervention                                      |
+| :-------------------------- | :------------------------------------- | :------------------------------------------------ | :----------------------------------------------- | :---------------------------------------------------------- |
+| **[RevalExo](revalexo.md)** | Stroke / Gait Impairment               | 16-channel Cometa sEMG (2000 Hz) + joint encoders | Onboard Exoskeleton PC (Raspberry Pi 5 / Jetson) | Adaptive knee/hip assistive torque commands via CAN bus     |
+| **[AID-FOG](aidfog.md)**    | Parkinson's Disease (Freezing of Gait) | Bilateral shank/foot IMUs (100 Hz), smart glasses | Wearable companion computer (LattePanda 3 Delta) | On-body auditory / somatosensory rhythmic cueing            |
+| **[AidWear](aidwear.md)**   | Daily Life Ambulatory Monitoring       | IMUs, ECG/PPG, eye tracker, multi-view cameras    | Distributed Master PC + Wearable backpack SBC    | Longitudinal high-fidelity data logging with zero data loss |
 
 ---
 
@@ -60,7 +60,7 @@ HERMES was developed and validated in real-world human-subject studies at KU Leu
 
 All three clinical applications utilize the canonical HERMES closed-loop cycle:
 
-```mermaid
+``` mermaid
 flowchart LR
     subgraph S ["1. Sensing"]
         A["Wearable Sensors\n(IMU, sEMG, Video)"]

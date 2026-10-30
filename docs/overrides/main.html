@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 
 {% block htmltitle %}
-  {% if page.is_homepage and page.meta and page.meta.title %}
-    <title>{{ page.meta.title }}</title>
-  {% elif page.is_homepage %}
-    <title>{{ config.site_name }}</title>
-  {% else %}
-    {{ super() }}
-  {% endif %}
+{% if (page.url == "" or page.url == "." or page.is_homepage or (page.file and page.file.src_uri == "index.md")) and page.meta and page.meta.title %}
+<title>{{ page.meta.title }}</title>
+{% elif page.url == "" or page.url == "." or page.is_homepage or (page.file and page.file.src_uri == "index.md") %}
+<title>{{ config.site_name }}</title>
+{% else %}
+{{ super() }}
+{% endif %}
 {% endblock %}
 
 {% block extrahead %}
-  <link rel="icon" id="favicon" href="{{ config.theme.favicon | url }}" type="image/x-icon">
+<link rel="icon" id="favicon" href="{{ config.theme.favicon | url }}" type="image/x-icon">
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
 {% endblock %}
