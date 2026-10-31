@@ -2,14 +2,15 @@
 
 <div style="margin-bottom: 1.5rem;">
   <span class="role-pill role-pill-clinical">Clinical Case Study</span>
-  <span class="role-pill role-pill-engineering">Distributed Telemetry</span>
+  <!-- <span class="role-pill role-pill-engineering">Distributed Telemetry</span> -->
 </div>
 
-## Clinical Challenge: Naturalistic Ambulatory Monitoring
+## Clinical Challenge: Naturalistic Amputated Ambulation
 
 Clinical assessments conducted solely in sterile hospital gait laboratories often fail to reflect a patient's true mobility and fatigue in daily living. Understanding functional motor capacity requires **longitudinal monitoring in ecological home and community environments**.
 
 However, capturing multi-sensor continuous physiological data in naturalistic settings introduces severe challenges:
+
 * **Heterogeneous Devices**: Synchronizing wireless IMUs, optical eye-tracking smart glasses, external validation video, and cardiovascular telemetry.
 * **Network Instability**: Patients move between rooms, through Wi-Fi dead zones, and outdoors.
 * **Massive Data Volumes**: Recording multi-camera high-resolution video alongside multi-channel sensor arrays produces hundreds of gigabytes per subject.
@@ -52,11 +53,13 @@ Before ambulatory trials begin, the Master PC and Wearable SBC execute the HERME
 
 ### 2. Zero-Data-Loss Network Resilience
 When the patient walked beyond the range of the laboratory Wi-Fi router:
+
 * The wearable companion computer autonomously continued logging IMU, eye-tracking, and ECG data directly to its internal NVMe SSD.
 * Upon returning within Wi-Fi coverage, the ZeroMQ connection auto-healed without dropping a single sample.
 
 ### 3. Integrated Annotation with PysioViz
 Following data capture, the recorded HDF5 files and synchronized MKV video streams were imported directly into [PysioViz](https://github.com/maximyudayev/pysioviz):
+
 * Video playback and multi-channel sensor graphs scroll in lockstep.
 * Clinical researchers visually annotated gait events (heel strikes, toe-offs, turns, and freezing episodes) to generate gold-standard ground truth labels for AI training.
 
@@ -71,7 +74,7 @@ Following data capture, the recorded HDF5 files and synchronized MKV video strea
 
 ---
 
-## Clinical Results
+## Clinical Impact
 
 * **Over 250 Hours of Flawless Recording**: Continuous ambulatory sessions spanning full clinical protocols recorded without a single unrecoverable data corruption incident.
 * **Sub-Millisecond Multi-Modal Alignment**: External high-speed video frames matched wearable IMU impact spikes with microsecond precision, eliminating manual synchronization claps or post-hoc cross-correlation shifting.

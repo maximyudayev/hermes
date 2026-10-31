@@ -37,7 +37,7 @@ nav = [
   { "Clinical Case Studies" = [
     { "Overview" = "case_studies/index.md" },
     { "RevalExo: Rehabilitation Exoskeleton" = "case_studies/revalexo.md" },
-    { "AID-FOG: Longitudinal Parkinson's Monitoring" = "case_studies/aidfog.md" },
+    { "AID-FOG: Longitudinal At-Home Monitoring" = "case_studies/aidfog.md" },
     { "AidWear: Daily-Use Leg Prosthesis" = "case_studies/aidwear.md" },
   ]},
   { "Ecosystem & Plugins" = [

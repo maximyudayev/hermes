@@ -1,9 +1,15 @@
-# AID-FOG: Longitudinal Monitoring of Freezing of Gait
+# AID-FOG: Longitudinal At-Home Monitoring
 
 <div style="margin-bottom: 1.5rem;">
   <span class="role-pill role-pill-clinical">Clinical Case Study</span>
-  <span class="role-pill role-pill-engineering">Edge AI & Cueing</span>
+  <!-- <span class="role-pill role-pill-engineering">Edge AI & Cueing</span> -->
 </div>
+
+<div align="center">
+  <img src="../assets/images/aidfog.jpg" alt="Neurological remote monitoring at home" />
+</div>
+
+<div class="figure-caption">Continuous multimodal monitoring of a person at home (right) by a remote clinician (left).</div>
 
 ## Clinical Challenge: Freezing of Gait
 
@@ -96,6 +102,10 @@ hosts:
         type: "hermes.base.storage.Storage"
         mode: "stream"
 ``` -->
+
+---
+
+## Technical Highlights
 
 ---
 

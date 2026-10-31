@@ -24,8 +24,8 @@ HERMES was developed and validated in real-world human-subject studies at KU Leu
   <div class="hermes-card">
     <h3>🧠 AID-FOG</h3>
     <p>
-      <strong>Longitudinal Monitoring of Freezing of Gait</strong><br>
-      Neurological research in free-living conditions of Parkinson's patient toward real-time detection of freezing episodes and on-demand gait restorative wearable cueing.
+      <strong>Longitudinal At-Home Monitoring</strong><br>
+      Neurological research in free-living conditions of freezing-of-gait patients toward real-time wearable detection and on-demand gait restorative cueing.
     </p>
     <div class="hermes-card-footer">
       <a href="aidfog/">View AID-FOG Deployment →</a>

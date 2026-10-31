@@ -149,9 +149,9 @@ HERMES is not a theoretical prototype. It serves as the real-time runtime engine
   </div>
 
   <div class="hermes-card">
-    <h3>🧠 AID-FOG: Longitudinal Monitoring of Parkinson's Gait</h3>
+    <h3>🧠 AID-FOG: Longitudinal At-Home Monitoring</h3>
     <p>
-      Longitudinal neurological observations of <strong>freezing-of-gait</strong> at home. Translation from multi-sensor observation of motion, multi-camera and FPOV videos to on-demand gait-restorative sensory cueing.
+      Longitudinal neurological observations of <strong>freezing-of-gait</strong>. Translation from multi-sensor observation of motion, multi-camera and FPOV videos to on-demand gait-restorative sensory cueing.
     </p>
     <div class="hermes-card-footer">
       <a href="case_studies/aidfog/">Read AID-FOG Case Study →</a>
