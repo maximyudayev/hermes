@@ -287,6 +287,7 @@ class DataBundle:
 
             free_space = (metadata.read_tail.value - write_tail - 1) % buf.buf_len
             if num_elements > free_space:
+                metadata.overflow_count.value += num_elements - free_space
                 num_elements = free_space
 
             write_head = (write_tail + num_elements) % buf.buf_len
@@ -571,6 +572,7 @@ class RawBytesDataBundle(DataBundle):
 
         if num_elements > free_space_index or requested_space_frame > free_space_frame:
             with metadata.lock:
+                metadata.overflow_count.value += num_elements
                 metadata.is_writing.value = False
             return
 

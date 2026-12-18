@@ -123,6 +123,10 @@ class Storage(StorageInterface):
     _next_writer_future: concurrent.futures.Future[_WriterSet] | None = None
     _closing_futures: list[concurrent.futures.Future[None]]
     _rotation_period_s: float | None = None
+    _session_start_mono: float | None = None
+    _session_end_mono: float | None = None
+    _bundle_sample_counts: OrderedDict[tuple[str, str], int]
+    _unfinalized_files: int = 0
 
     def __init__(
         self,
@@ -153,6 +157,10 @@ class Storage(StorageInterface):
         self._rotation_executor = None
         self._next_writer_future = None
         self._closing_futures = []
+        self._session_start_mono = None
+        self._session_end_mono = None
+        self._bundle_sample_counts = OrderedDict()
+        self._unfinalized_files = 0
 
         self._data_containers: Dict[str, DataContainer] = {}
         for node_name, data_container_reconstructor in data_containers.items():
@@ -229,6 +237,9 @@ class Storage(StorageInterface):
             )
         self._next_writer_future = None
         self._closing_futures = []
+        self._unfinalized_files = 0
+        self._session_start_mono = time.monotonic()
+        self._session_end_mono = None
         self._is_streaming = True
         self._is_flush = False
         self._is_finished = False
@@ -256,6 +267,9 @@ class Storage(StorageInterface):
         # Clear the is_finished flag in case dump is run after stream so the log loop
         #   can run once to flush all logged data that wasn't stream-logged.
         self._is_finished = False
+        self._unfinalized_files = 0
+        self._session_start_mono = time.monotonic()
+        self._session_end_mono = None
         # Initialize indices and log all of the data.
         self._init_log_indices()
         self._thread_pool = concurrent.futures.ThreadPoolExecutor(
@@ -284,11 +298,13 @@ class Storage(StorageInterface):
         Will record the next data indices that should be fetched for each bundle,
         and the number of timesteps that each bundle needs before data is solidified.
         """
+        self._bundle_sample_counts = OrderedDict()
         for node_name, container in self._data_containers.items():
             container_info = container.get_info_all()
             for bundle_name, bundle_info in container_info.bundles.items():
                 if bundle_name in container_info.bundles_not_to_write:
                     continue
+                self._bundle_sample_counts[(node_name, bundle_name)] = 0
                 self._timesteps_before_solidified[node_name][bundle_name] = (
                     OrderedDict()
                 )
@@ -321,10 +337,23 @@ class Storage(StorageInterface):
             raise
         return writer_set
 
+    def _count_open_writers(self, writer_set: _WriterSet) -> int:
+        """Count currently open file/subprocess writers in a writer set."""
+        return (
+            int(writer_set.hdf5_writer is not None)
+            + len(writer_set.video_writers)
+            + len(writer_set.audio_writers)
+            + len(writer_set.csv_writers)
+        )
+
     def _finalize_writer_set(self, writer_set: _WriterSet) -> None:
         """Write metadata and cleanly flush/close all writers in a chunk."""
-        self._log_metadata(writer_set)
-        self._close_files(writer_set)
+        try:
+            self._log_metadata(writer_set)
+            self._close_files(writer_set)
+        except Exception:
+            self._unfinalized_files += max(1, self._count_open_writers(writer_set))
+            raise
 
     def _discard_writer_set(self, writer_set: _WriterSet) -> None:
         """Close and delete unused pre-opened files from a standby writer set."""
@@ -1035,7 +1064,16 @@ class Storage(StorageInterface):
 
         Will synchronously write collected channels data to disk, releasing the atomic bundle at the end.
         """
+        bundle_info = container.get_info_all().bundles[bundle_name]
+        count_channel = (
+            "toa_s"
+            if "toa_s" in bundle_info.channels
+            else next(iter(bundle_info.channels), None)
+        )
+        popped_samples = 0
         for channel_name, view in container.pop(bundle_name, is_flush=is_flush):
+            if channel_name == count_channel:
+                popped_samples += view.shape[0]
             channel_info = container.get_info(bundle_name, channel_name)
             if self._spec.stream_hdf5 and not (
                 channel_info.is_video or channel_info.is_audio
@@ -1070,6 +1108,11 @@ class Storage(StorageInterface):
                     ].file,
                     view=view,
                 )
+        if popped_samples > 0:
+            key = (node_name, bundle_name)
+            self._bundle_sample_counts[key] = (
+                self._bundle_sample_counts.get(key, 0) + popped_samples
+            )
 
     async def _write_bundle(
         self,
@@ -1285,9 +1328,17 @@ class Storage(StorageInterface):
             ):
                 self._is_finished = True
 
+        self._session_end_mono = time.monotonic()
+
         # Finalize (log metadata + save and close) the currently active writer set.
         if self._active_writers is not None:
-            self._finalize_writer_set(self._active_writers)
+            try:
+                self._finalize_writer_set(self._active_writers)
+            except Exception as e:
+                print(
+                    "%s Error finalizing active files: %s" % (self._log_tag, e),
+                    flush=True,
+                )
             self._active_writers = None
 
         # Close and remove any pre-opened standby writer set that was never swapped in.
@@ -1300,9 +1351,99 @@ class Storage(StorageInterface):
 
         # Wait for all previously rotated chunks to finish finalizing/closing.
         for future in self._closing_futures:
-            future.result()
+            try:
+                future.result()
+            except Exception as e:
+                print(
+                    "%s Error finalizing rotated chunk: %s" % (self._log_tag, e),
+                    flush=True,
+                )
         self._closing_futures.clear()
+
+        print(self.get_session_summary(), flush=True)
 
         # Close handles to the allocated shared memory for the `Streams`.
         for container in self._data_containers.values():
             container.close_all()
+
+    def get_session_summary(self) -> str:
+        """Format a human-readable session statistics summary across all rotated files."""
+        duration_s = (
+            max(
+                0.0,
+                (self._session_end_mono or time.monotonic()) - self._session_start_mono,
+            )
+            if self._session_start_mono is not None
+            else 0.0
+        )
+        total_cs = max(0, round(duration_s * 100))
+        cs = total_cs % 100
+        total_s = total_cs // 100
+        s = total_s % 60
+        total_m = total_s // 60
+        m = total_m % 60
+        h = total_m // 60
+        duration_str = f"{h:02d}:{m:02d}:{s:02d}.{cs:02d}"
+
+        rows: list[tuple[str, str]] = [("Session Duration:", duration_str)]
+        total_overflows = 0
+
+        for (node_name, bundle_name), total_samples in self._bundle_sample_counts.items():
+            bundle_info = self._data_containers[node_name].get_info_all().bundles[
+                bundle_name
+            ]
+            total_overflows += int(bundle_info.metadata.overflow_count.value)
+
+            channels = list(bundle_info.channels.values())
+            video_channel = next((c for c in channels if c.is_video), None)
+            audio_channel = next((c for c in channels if c.is_audio), None)
+            ref_channel = video_channel or audio_channel or (channels[0] if channels else None)
+
+            is_video = video_channel is not None
+            kind = "Frames" if is_video else "Samples"
+            unit = "FPS" if is_video else "Hz"
+
+            rated_hz = (
+                float(ref_channel.sampling_rate_hz) if ref_channel is not None else 0.0
+            )
+            rated_str = (
+                f"{int(rated_hz)}" if rated_hz.is_integer() else f"{rated_hz:.2f}"
+            )
+            actual_hz = (total_samples / duration_s) if duration_s > 0 else 0.0
+
+            label = f"Total {kind} ({bundle_name}):"
+            value = (
+                f"{total_samples:,} "
+                f"(Rated: {rated_str} {unit} | Actual: {actual_hz:.2f} {unit})"
+            )
+            rows.append((label, value))
+
+        unfinalized = self._unfinalized_files
+        if unfinalized > 0:
+            status_str = f"ERROR ({unfinalized} file(s) failed to finalize)"
+        elif total_overflows > 0:
+            status_str = (
+                f"WARNING (Files finalized with {total_overflows:,} buffer overflow(s))"
+            )
+        else:
+            status_str = "SUCCESS (Files cleanly finalized)"
+
+        rows.extend(
+            [
+                ("Buffer Overflows:", f"{total_overflows:,}"),
+                ("Unfinalized Files:", f"{unfinalized}"),
+                ("Status:", status_str),
+                ("Output Location:", self._spec.log_dir),
+            ]
+        )
+
+        label_width = max(23, max(len(label) + 1 for label, _ in rows))
+        banner = "=" * 60
+        lines = [
+            banner,
+            "HERMES TRIAL SESSION SUMMARY".center(60),
+            banner,
+            *[f"{label.ljust(label_width)}{value}" for label, value in rows],
+            banner,
+        ]
+        return "\n".join(lines)

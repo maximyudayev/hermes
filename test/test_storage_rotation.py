@@ -23,6 +23,7 @@
 # ############
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -432,6 +433,80 @@ class TestStorageRotation(unittest.TestCase):
             np.testing.assert_array_equal(
                 np.concatenate(all_mic_ids), np.arange(mic_pushed, dtype=np.int64)
             )
+
+            # Verify session summary reflects total counts across all rotated files.
+            summary = storage.get_session_summary()
+            self.assertIn("HERMES TRIAL SESSION SUMMARY", summary)
+            self.assertIn("Session Duration:", summary)
+            self.assertRegex(
+                summary,
+                rf"Total Samples \(imu\):\s+{imu_pushed:,} \(Rated: 20 Hz \| Actual:",
+            )
+            self.assertRegex(
+                summary,
+                rf"Total Frames \(cam\):\s+{cam_pushed:,} \(Rated: 10 FPS \| Actual:",
+            )
+            self.assertRegex(
+                summary,
+                rf"Total Samples \(mic\):\s+{mic_pushed:,} \(Rated: 1600 Hz \| Actual:",
+            )
+            self.assertRegex(summary, r"Buffer Overflows:\s+0")
+            self.assertRegex(summary, r"Unfinalized Files:\s+0")
+            self.assertRegex(summary, r"Status:\s+SUCCESS \(Files cleanly finalized\)")
+            self.assertRegex(
+                summary, rf"Output Location:\s+{re.escape(self.tmp_dir)}"
+            )
+        finally:
+            container.close_all()
+            container.unlink_all()
+
+    def test_session_summary_reports_buffer_overflows(self) -> None:
+        container = _TestMultiModalContainer(
+            include_video=False, include_audio=False, buf_len=4
+        )
+        cleanup_event = Event()
+        try:
+            spec = LoggingSpec(
+                log_dir=self.tmp_dir,
+                experiment={"project": "overflow_test"},
+                log_time_s=get_time(),
+                stream_period_s=0.2,
+                rotation_period=None,
+                stream_hdf5=True,
+                is_quiet=True,
+            )
+            storage = Storage(
+                log_tag="ovf",
+                spec=spec,
+                data_containers={"node0": container.get_info_all()},
+                is_cleanup_event=cleanup_event,
+            )
+
+            # Push 10 samples at once into a buf_len=4 circular buffer (free_space=3 -> 7 overflows).
+            now = get_time()
+            container.push(
+                now,
+                {
+                    "imu": {
+                        "toa_s": np.full((10, 1), now, dtype=np.float64),
+                        "seq": np.arange(10, dtype=np.int64)[:, None],
+                    }
+                },
+            )
+
+            t = threading.Thread(target=storage, daemon=True)
+            t.start()
+            time.sleep(0.1)
+            cleanup_event.set()
+            t.join(timeout=10.0)
+            self.assertFalse(t.is_alive())
+
+            summary = storage.get_session_summary()
+            self.assertIn("Total Samples (imu):", summary)
+            self.assertIn("3 (Rated: 20 Hz | Actual:", summary)
+            self.assertIn("Buffer Overflows:", summary)
+            self.assertIn("WARNING (Files finalized with", summary)
+            self.assertNotIn("Buffer Overflows:             0", summary)
         finally:
             container.close_all()
             container.unlink_all()

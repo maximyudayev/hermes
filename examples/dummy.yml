@@ -38,7 +38,7 @@ remote_kill_ip: null
 
 logging_spec:
   stream_period_s: 10
-  rotation_period: "1:00"
+  rotation_period: "01:00"
   is_quiet: True
 
   stream_hdf5: True

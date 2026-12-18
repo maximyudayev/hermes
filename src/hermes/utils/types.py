@@ -109,6 +109,7 @@ class BundleMetadata:
     write_head: "Synchronized[int]" = field(init=False)
     read_head: "Synchronized[int]" = field(init=False)
     read_tail: "Synchronized[int]" = field(init=False)
+    overflow_count: "Synchronized[int]" = field(init=False)
 
     def __post_init__(self):
         self.lock = mp.Lock()
@@ -117,6 +118,7 @@ class BundleMetadata:
         self.write_head = Value("i", 0, lock=False)
         self.read_head = Value("i", 0, lock=False)
         self.read_tail = Value("i", 0, lock=False)
+        self.overflow_count = Value("q", 0, lock=False)
 
 
 @dataclass
