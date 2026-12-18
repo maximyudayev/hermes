@@ -27,7 +27,7 @@
 
 from dataclasses import dataclass, field
 from io import TextIOWrapper
-from typing import List, Optional, TypeAlias, Any, Iterable, Mapping, Dict
+from typing import List, Optional, TypeAlias, Any, Iterable, Mapping, Dict, Union
 import multiprocessing as mp
 from multiprocessing import Value
 from multiprocessing.synchronize import Lock
@@ -229,6 +229,7 @@ class LoggingSpec:
         experiment (dict[str, str]): Nested setup definition of Nodes across distributed hosts.
         log_time_s (float): Start time of saving data.
         stream_period_s (float, optional): Duration of periods over which to flush streamed accumulated data from memory to disk. Defaults to `30.0`.
+        rotation_period (str | int | float, optional): Duration of each rotated minifile when continuously streaming, formatted as `"MM:SS"`, `"HH:MM:SS"`, or `"SS"` (e.g. `"10:00"` for 10-minute files). Defaults to `None` (no rotation).
         is_quiet (bool): Whether to print FFmpeg stats to the terminal. Defaults to `False`.
         is_metadata (bool): Whether to record tabular data's metadata to files (e.g. count for chunked samples in HDF5/CSV). Defaults to `True`.
         stream_hdf5 (bool, optional): Whether to stream data into HDF5 files. Defaults to `False`.
@@ -247,6 +248,7 @@ class LoggingSpec:
     experiment: dict[str, str]
     log_time_s: float
     stream_period_s: Optional[float] = 30.0
+    rotation_period: Optional[Union[str, int, float]] = None
     is_quiet: Optional[bool] = True
     is_metadata: Optional[bool] = False
     stream_hdf5: Optional[bool] = False
@@ -259,3 +261,9 @@ class LoggingSpec:
     dump_audio: Optional[bool] = False
     video_codec: Optional[VideoCodec] = None
     audio_codec: Optional[AudioCodec] = None
+
+    def __post_init__(self) -> None:
+        if self.rotation_period is not None:
+            from hermes.utils.time_utils import parse_duration_s
+
+            parse_duration_s(self.rotation_period)

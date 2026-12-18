@@ -26,8 +26,9 @@
 # ############
 
 from collections import OrderedDict
+from dataclasses import dataclass, field
 from io import TextIOWrapper
-from subprocess import Popen, PIPE, DEVNULL
+from subprocess import Popen, PIPE, DEVNULL, TimeoutExpired
 import os
 import time
 import asyncio
@@ -59,7 +60,7 @@ except PackageNotFoundError:
 from hermes.base.data_container import DataContainer
 from hermes.base.storage.storage_interface import StorageInterface
 from hermes.base.storage.storage_states import StorageStateMachine
-from hermes.utils.time_utils import get_time, get_time_str
+from hermes.utils.time_utils import get_time, get_time_str, parse_duration_s
 from hermes.utils.dict_utils import convert_dict_values_to_str
 from hermes.utils.types import (
     LoggingSpec,
@@ -70,6 +71,26 @@ from hermes.utils.types import (
     VideoFormatEnum,
     AudioFormatEnum,
 )
+
+
+@dataclass
+class _WriterSet:
+    """Encapsulates all open file handles, FFmpeg subprocesses, and HDF5 indices for a single file chunk."""
+
+    chunk_index: int
+    start_time_s: float
+    hdf5_writer: h5py.File | None = None
+    hdf5_filepath: str | None = None
+    next_data_indices_hdf5: OrderedDict[
+        str, OrderedDict[str, OrderedDict[str, int]]
+    ] = field(default_factory=OrderedDict)
+    video_writers: dict[str, VideoWriter] = field(default_factory=dict)
+    video_filepaths: list[str] = field(default_factory=list)
+    audio_writers: dict[str, AudioWriter] = field(default_factory=dict)
+    audio_filepaths: list[str] = field(default_factory=list)
+    csv_writers: dict[str, CsvWriter] = field(default_factory=dict)
+    csv_writer_metadata: TextIOWrapper | None = None
+    csv_filepaths: list[str] = field(default_factory=list)
 
 
 class Storage(StorageInterface):
@@ -97,11 +118,11 @@ class Storage(StorageInterface):
 
     # Initialize the logging writers.
     _thread_pool: concurrent.futures.ThreadPoolExecutor
-    _hdf5_writer: h5py.File | None = None
-    _video_writers: dict[str, VideoWriter] = {}
-    _audio_writers: dict[str, AudioWriter] = {}
-    _csv_writers: dict[str, CsvWriter] = {}
-    _csv_writer_metadata: TextIOWrapper | None = None
+    _rotation_executor: concurrent.futures.ThreadPoolExecutor | None = None
+    _active_writers: _WriterSet | None = None
+    _next_writer_future: concurrent.futures.Future[_WriterSet] | None = None
+    _closing_futures: list[concurrent.futures.Future[None]]
+    _rotation_period_s: float | None = None
 
     def __init__(
         self,
@@ -123,6 +144,15 @@ class Storage(StorageInterface):
         self._log_tag = log_tag
         self._spec = spec
         self._is_cleanup_event = is_cleanup_event
+        self._rotation_period_s = (
+            parse_duration_s(self._spec.rotation_period)
+            if self._spec.rotation_period is not None
+            else None
+        )
+        self._active_writers = None
+        self._rotation_executor = None
+        self._next_writer_future = None
+        self._closing_futures = []
 
         self._data_containers: Dict[str, DataContainer] = {}
         for node_name, data_container_reconstructor in data_containers.items():
@@ -163,16 +193,10 @@ class Storage(StorageInterface):
         self._timesteps_before_solidified: OrderedDict[
             str, OrderedDict[str, OrderedDict[str, int]]
         ] = OrderedDict()
-        self._next_data_indices_hdf5: OrderedDict[
-            str, OrderedDict[str, OrderedDict[str, int]]
-        ] = OrderedDict()
         for tag in data_containers.keys():
             # Initialize a record of what indices have been logged,
             #  and how many timesteps to stay behind of the most recent step (if needed).
             self._timesteps_before_solidified.setdefault(tag, OrderedDict())
-            # Each time an HDF5 dataset reaches its limit,
-            #  its size will be increased by the following amount.
-            self._next_data_indices_hdf5.setdefault(tag, OrderedDict())
 
     def _is_to_stream(self) -> bool:
         return (
@@ -191,15 +215,7 @@ class Storage(StorageInterface):
         )
 
     def _start_stream_logging(self) -> None:
-        num_file_writers: int = 0
-        if self._spec.stream_csv:
-            num_file_writers += self._init_files_csv()
-        if self._spec.stream_hdf5:
-            num_file_writers += self._init_files_hdf5()
-        if self._spec.stream_video:
-            num_file_writers += self._init_files_video()
-        if self._spec.stream_audio:
-            num_file_writers += self._init_files_audio()
+        self._active_writers = self._open_writer_set(chunk_index=0)
         self._init_log_indices()
         self._thread_pool = concurrent.futures.ThreadPoolExecutor(
             max_workers=max(
@@ -207,6 +223,12 @@ class Storage(StorageInterface):
                 sum(map(lambda x: x.get_num_bundles(), self._data_containers.values())),
             )
         )
+        if self._rotation_period_s is not None:
+            self._rotation_executor = concurrent.futures.ThreadPoolExecutor(
+                max_workers=2
+            )
+        self._next_writer_future = None
+        self._closing_futures = []
         self._is_streaming = True
         self._is_flush = False
         self._is_finished = False
@@ -216,15 +238,6 @@ class Storage(StorageInterface):
         self._is_flush = True
 
     def _start_dump_logging(self) -> None:
-        num_writers: int = 0
-        if self._spec.dump_csv:
-            num_writers += self._init_files_csv()
-        if self._spec.dump_hdf5:
-            num_writers += self._init_files_hdf5()
-        if self._spec.dump_video:
-            num_writers += self._init_files_video()
-        if self._spec.dump_audio:
-            num_writers += self._init_files_audio()
         # Log all data.
         # Will basically enable periodic stream-logging,
         #   but will set self._is_flush and self._is_streaming such that
@@ -237,14 +250,18 @@ class Storage(StorageInterface):
         self._spec.stream_hdf5 = self._spec.dump_hdf5
         self._spec.stream_video = self._spec.dump_video
         self._spec.stream_audio = self._spec.dump_audio
+        # Dump mode writes all buffered data once at shutdown; rotation does not apply.
+        self._rotation_period_s = None
+        self._active_writers = self._open_writer_set(chunk_index=0)
         # Clear the is_finished flag in case dump is run after stream so the log loop
         #   can run once to flush all logged data that wasn't stream-logged.
         self._is_finished = False
         # Initialize indices and log all of the data.
         self._init_log_indices()
         self._thread_pool = concurrent.futures.ThreadPoolExecutor(
-            max_workers=sum(
-                map(lambda x: x.get_num_bundles(), self._data_containers.values())
+            max_workers=max(
+                1,
+                sum(map(lambda x: x.get_num_bundles(), self._data_containers.values())),
             )
         )
 
@@ -254,6 +271,9 @@ class Storage(StorageInterface):
 
     def _release_thread_pool(self) -> None:
         self._thread_pool.shutdown()
+        if self._rotation_executor is not None:
+            self._rotation_executor.shutdown()
+            self._rotation_executor = None
 
     #############################
     ###### FILE OPERATIONS ######
@@ -277,7 +297,110 @@ class Storage(StorageInterface):
                         channel_name
                     ] = channel_info.timesteps_before_solidified
 
-    def _init_files_csv(self) -> int:
+    def _format_filename_base(self, base: str, chunk_index: int) -> str:
+        """Append zero-padded chunk index suffix when file rotation is enabled."""
+        if self._rotation_period_s is not None:
+            return "%s_%d" % (base, chunk_index)
+        return base
+
+    def _open_writer_set(self, chunk_index: int) -> _WriterSet:
+        """Open a complete set of writers (CSV, HDF5, video, audio) for a chunk."""
+        start_time_s = self._spec.log_time_s if chunk_index == 0 else get_time()
+        writer_set = _WriterSet(chunk_index=chunk_index, start_time_s=start_time_s)
+        try:
+            if self._spec.stream_csv:
+                self._init_files_csv(writer_set)
+            if self._spec.stream_hdf5:
+                self._init_files_hdf5(writer_set)
+            if self._spec.stream_video:
+                self._init_files_video(writer_set)
+            if self._spec.stream_audio:
+                self._init_files_audio(writer_set)
+        except Exception:
+            self._discard_writer_set(writer_set)
+            raise
+        return writer_set
+
+    def _finalize_writer_set(self, writer_set: _WriterSet) -> None:
+        """Write metadata and cleanly flush/close all writers in a chunk."""
+        self._log_metadata(writer_set)
+        self._close_files(writer_set)
+
+    def _discard_writer_set(self, writer_set: _WriterSet) -> None:
+        """Close and delete unused pre-opened files from a standby writer set."""
+        if writer_set.hdf5_writer is not None:
+            try:
+                writer_set.hdf5_writer.close()
+            finally:
+                writer_set.hdf5_writer = None
+        if writer_set.hdf5_filepath is not None:
+            try:
+                os.remove(writer_set.hdf5_filepath)
+            except FileNotFoundError:
+                pass
+
+        for video_writer in writer_set.video_writers.values():
+            if video_writer.subproc.stdin is not None:
+                try:
+                    video_writer.subproc.stdin.close()
+                except OSError:
+                    pass
+            try:
+                video_writer.subproc.wait(timeout=5)
+            except TimeoutExpired:
+                video_writer.subproc.terminate()
+                video_writer.subproc.wait()
+
+        writer_set.video_writers.clear()
+        for filepath in writer_set.video_filepaths:
+            try:
+                os.remove(filepath)
+            except FileNotFoundError:
+                pass
+
+        for audio_writer in writer_set.audio_writers.values():
+            if audio_writer.subproc.stdin is not None:
+                try:
+                    audio_writer.subproc.stdin.close()
+                except OSError:
+                    pass
+            try:
+                audio_writer.subproc.wait(timeout=5)
+            except TimeoutExpired:
+                audio_writer.subproc.terminate()
+                audio_writer.subproc.wait()
+
+        writer_set.audio_writers.clear()
+        for filepath in writer_set.audio_filepaths:
+            try:
+                os.remove(filepath)
+            except FileNotFoundError:
+                pass
+
+        for stream_writer in writer_set.csv_writers.values():
+            stream_writer.file.close()
+
+        writer_set.csv_writers.clear()
+        if writer_set.csv_writer_metadata is not None:
+            writer_set.csv_writer_metadata.close()
+            writer_set.csv_writer_metadata = None
+        for filepath in writer_set.csv_filepaths:
+            try:
+                os.remove(filepath)
+            except FileNotFoundError:
+                pass
+
+    def _reap_closing_futures(self) -> None:
+        """Collect completed background close tasks and surface any exceptions."""
+        pending: list[concurrent.futures.Future[None]] = []
+        for future in self._closing_futures:
+            if future.done():
+                future.result()
+            else:
+                pending.append(future)
+        self._closing_futures = pending
+
+    def _init_files_csv(self, writer_set: _WriterSet) -> int:
         """Create and initialize CSV files.
 
         Will have a separate file for each channel of each device.
@@ -296,22 +419,28 @@ class Storage(StorageInterface):
                     # Skip saving video or audio in a CSV.
                     if channel_info.is_video or channel_info.is_audio:
                         continue
-                    filename_csv = "%s_%s_%s.csv" % (
-                        self._log_tag,
-                        bundle_name,
-                        channel_name,
+                    filename_base = self._format_filename_base(
+                        "%s_%s_%s" % (self._log_tag, bundle_name, channel_name),
+                        writer_set.chunk_index,
                     )
+                    filename_csv = "%s.csv" % filename_base
                     filepath_csv = os.path.join(self._spec.log_dir, filename_csv)
                     csv_file = open(filepath_csv, "w")
-                    self._csv_writers[
+                    writer_set.csv_filepaths.append(filepath_csv)
+                    writer_set.csv_writers[
                         "/".join([node_name, bundle_name, channel_name])
                     ] = CsvWriter(csv_file, node_name, bundle_name, channel_name)
                     num_writers += 1
 
         # Open a writer for a CSV metadata file.
-        filename_csv = "%s__metadata.csv" % (self._log_tag)
+        metadata_base = self._format_filename_base(
+            "%s__metadata" % self._log_tag,
+            writer_set.chunk_index,
+        )
+        filename_csv = "%s.csv" % metadata_base
         filepath_csv = os.path.join(self._spec.log_dir, filename_csv)
-        self._csv_writer_metadata = open(filepath_csv, "w")
+        writer_set.csv_writer_metadata = open(filepath_csv, "w")
+        writer_set.csv_filepaths.append(filepath_csv)
 
         # Write CSV headers.
         for (
@@ -319,7 +448,7 @@ class Storage(StorageInterface):
             node_name,
             bundle_name,
             channel_name,
-        ) in self._csv_writers.values():
+        ) in writer_set.csv_writers.values():
             # First check if custom header titles have been specified.
             channel_info = self._data_containers[node_name].get_info(
                 bundle_name, channel_name
@@ -350,7 +479,7 @@ class Storage(StorageInterface):
             csv_file.write(",".join(data_headers))
         return num_writers
 
-    def _init_files_hdf5(self) -> int:
+    def _init_files_hdf5(self, writer_set: _WriterSet) -> int:
         """Create and initialize a hierarchical HDF5 file.
 
         Will have a single file for all `Node`s from all devices.
@@ -359,28 +488,35 @@ class Storage(StorageInterface):
         Returns:
             int: Number of initialized writers.
         """
-        filename_hdf5 = "%s.hdf5" % self._log_tag
+        filename_base = self._format_filename_base(
+            self._log_tag, writer_set.chunk_index
+        )
+        filename_hdf5 = "%s.hdf5" % filename_base
         filepath_hdf5 = os.path.join(self._spec.log_dir, filename_hdf5)
         num_to_append = 0
         while os.path.exists(filepath_hdf5):
             num_to_append += 1
-            filename_hdf5 = "%s_%02d.hdf5" % (self._log_tag, num_to_append)
+            filename_hdf5 = "%s_%d.hdf5" % (filename_base, num_to_append)
             filepath_hdf5 = os.path.join(self._spec.log_dir, filename_hdf5)
-        self._hdf5_writer = h5py.File(filepath_hdf5, "w")
+        writer_set.hdf5_filepath = filepath_hdf5
+        writer_set.hdf5_writer = h5py.File(filepath_hdf5, "w")
         # Create a dataset for each data key of each stream of each device.
         for node_name, container in self._data_containers.items():
-            node_group = self._hdf5_writer.create_group(node_name)
+            node_group = writer_set.hdf5_writer.create_group(node_name)
+            writer_set.next_data_indices_hdf5.setdefault(node_name, OrderedDict())
             container_info = container.get_info_all()
             for bundle_name, bundle_info in container_info.bundles.items():
                 if bundle_name in container_info.bundles_not_to_write:
                     continue
                 device_group = node_group.create_group(bundle_name)
-                self._next_data_indices_hdf5[node_name][bundle_name] = OrderedDict()
+                writer_set.next_data_indices_hdf5[node_name][bundle_name] = (
+                    OrderedDict()
+                )
                 for channel_name, channel_info in bundle_info.channels.items():
                     # Skip saving video and audio in the HDF5.
                     if channel_info.is_video or channel_info.is_audio:
                         continue
-                    self._next_data_indices_hdf5[node_name][bundle_name][
+                    writer_set.next_data_indices_hdf5[node_name][bundle_name][
                         channel_name
                     ] = 0
                     # The main data has specifications defined by stream_info.
@@ -396,7 +532,7 @@ class Storage(StorageInterface):
                     )
         return 1
 
-    def _init_files_video(self) -> int:
+    def _init_files_video(self, writer_set: _WriterSet) -> int:
         """Create and initialize video writers, one for each device.
 
         Will fail if no FFmpeg installed.
@@ -423,7 +559,10 @@ class Storage(StorageInterface):
                     if not channel_info.is_video:
                         continue
                     # Create a unique file.
-                    filename_base = "%s_%s" % (self._log_tag, bundle_name)
+                    filename_base = self._format_filename_base(
+                        "%s_%s" % (self._log_tag, bundle_name),
+                        writer_set.chunk_index,
+                    )
                     filename_video = "%s.mkv" % (filename_base)
                     filepath_video = os.path.join(self._spec.log_dir, filename_video)
                     num_to_append = 0
@@ -440,27 +579,30 @@ class Storage(StorageInterface):
                     video_format: VideoFormatEnum = channel_info.video_format
                     input_stream_format: str = video_format.value.write_format
                     input_stream_pix_fmt: str = video_format.value.pixel_format
+                    metadata_entries = [
+                        ("title", "/".join(self._spec.experiment.values())),
+                        (
+                            "date",
+                            get_time_str(writer_set.start_time_s, "%Y-%m-%d"),
+                        ),
+                        (
+                            "comment",
+                            "HERMES multi-modal data acquisition system recording",
+                        ),
+                        *map(
+                            lambda tup: ("X%s" % tup[0], tup[1]),
+                            list(self._spec.experiment.items()),
+                        ),
+                        ("Xencoder", self._spec.video_codec.codec_name),
+                        ("Xencoded-by", f"HERMES v{__version__}"),
+                    ]
+                    if self._rotation_period_s is not None:
+                        metadata_entries.append(
+                            ("Xchunk-index", str(writer_set.chunk_index))
+                        )
                     metadata_dict = {
                         "metadata:g:%d" % i: "%s=%s" % (k, v)
-                        for i, (k, v) in enumerate(
-                            [
-                                ("title", "/".join(self._spec.experiment.values())),
-                                (
-                                    "date",
-                                    get_time_str(self._spec.log_time_s, "%Y-%m-%d"),
-                                ),
-                                (
-                                    "comment",
-                                    "HERMES multi-modal data acquisition system recording",
-                                ),
-                                *map(
-                                    lambda tup: ("X%s" % tup[0], tup[1]),
-                                    list(self._spec.experiment.items()),
-                                ),
-                                ("Xencoder", self._spec.video_codec.codec_name),
-                                ("Xencoded-by", f"HERMES v{__version__}"),
-                            ]
-                        )
+                        for i, (k, v) in enumerate(metadata_entries)
                     }
                     # Make a subprocess pipe to FFMPEG that streams in our frames and encode them into a video.
                     video_stream = ffmpeg.input(
@@ -472,7 +614,7 @@ class Storage(StorageInterface):
                         ),  # size of frames from the sensor.
                         framerate=fps,
                         cpucount=self._spec.video_codec.num_cpu,
-                        **self._spec.video_codec.input_options,
+                        **(self._spec.video_codec.input_options or {}),
                     )
                     # TODO: use this to stream encoded video into a local file, and also as RTSP stream to the GUI.
                     # video_stream = ffmpeg.filter_multi_output
@@ -482,7 +624,7 @@ class Storage(StorageInterface):
                         vcodec=self._spec.video_codec.codec_name,
                         pix_fmt=self._spec.video_codec.pix_format,
                         cpucount=self._spec.video_codec.num_cpu,  # prevent ffmpeg from suffocating the processor.
-                        **self._spec.video_codec.output_options,
+                        **(self._spec.video_codec.output_options or {}),
                         **metadata_dict,
                     )
                     video_stream = video_stream.global_args("-hide_banner")
@@ -495,13 +637,14 @@ class Storage(StorageInterface):
                         stderr=pipe_out_target,
                     )
                     # Store the writer.
-                    self._video_writers[
+                    writer_set.video_filepaths.append(filepath_video)
+                    writer_set.video_writers[
                         "/".join([node_name, bundle_name, channel_name])
                     ] = VideoWriter(video_subproc, node_name, bundle_name, channel_name)
                     num_writers += 1
         return num_writers
 
-    def _init_files_audio(self) -> int:
+    def _init_files_audio(self, writer_set: _WriterSet) -> int:
         """Create and initialize audio writers, one for each device.
 
         Will fail if no FFmpeg installed.
@@ -533,7 +676,10 @@ class Storage(StorageInterface):
                     num_audio_channels = channel_info.num_audio_channels
 
                     # Create a unique file.
-                    filename_base = "%s_%s" % (self._log_tag, bundle_name)
+                    filename_base = self._format_filename_base(
+                        "%s_%s" % (self._log_tag, bundle_name),
+                        writer_set.chunk_index,
+                    )
                     filename_audio = "%s.%s" % (filename_base, ext)
                     filepath_audio = os.path.join(self._spec.log_dir, filename_audio)
                     num_to_append = 0
@@ -549,27 +695,30 @@ class Storage(StorageInterface):
                         )
 
                     # Create an audio writer.
+                    metadata_entries = [
+                        ("title", "/".join(self._spec.experiment.values())),
+                        (
+                            "date",
+                            get_time_str(writer_set.start_time_s, "%Y-%m-%d"),
+                        ),
+                        (
+                            "comment",
+                            "HERMES multi-modal data acquisition system recording",
+                        ),
+                        *map(
+                            lambda tup: ("X%s" % tup[0], tup[1]),
+                            list(self._spec.experiment.items()),
+                        ),
+                        ("Xencoder", codec),
+                        ("Xencoded-by", f"HERMES v{__version__}"),
+                    ]
+                    if self._rotation_period_s is not None:
+                        metadata_entries.append(
+                            ("Xchunk-index", str(writer_set.chunk_index))
+                        )
                     metadata_dict = {
                         "metadata:g:%d" % i: "%s=%s" % (k, v)
-                        for i, (k, v) in enumerate(
-                            [
-                                ("title", "/".join(self._spec.experiment.values())),
-                                (
-                                    "date",
-                                    get_time_str(self._spec.log_time_s, "%Y-%m-%d"),
-                                ),
-                                (
-                                    "comment",
-                                    "HERMES multi-modal data acquisition system recording",
-                                ),
-                                *map(
-                                    lambda tup: ("X%s" % tup[0], tup[1]),
-                                    list(self._spec.experiment.items()),
-                                ),
-                                ("Xencoder", codec),
-                                ("Xencoded-by", f"HERMES v{__version__}"),
-                            ]
-                        )
+                        for i, (k, v) in enumerate(metadata_entries)
                     }
                     # Make a subprocess pipe to FFMPEG that streams in our frames and encode them into an audio.
                     audio_stream = ffmpeg.input(
@@ -599,13 +748,14 @@ class Storage(StorageInterface):
                         stderr=pipe_out_target,
                     )
                     # Store the writer.
-                    self._audio_writers[
+                    writer_set.audio_filepaths.append(filepath_audio)
+                    writer_set.audio_writers[
                         "/".join([node_name, bundle_name, channel_name])
                     ] = AudioWriter(audio_subproc, node_name, bundle_name, channel_name)
                     num_writers += 1
         return num_writers
 
-    def _log_metadata_csv(self) -> None:
+    def _log_metadata_csv(self, writer_set: _WriterSet) -> None:
         """Add experiment metadata on the CSV files.
 
         TODO: validate logic.
@@ -627,32 +777,36 @@ class Storage(StorageInterface):
                         container_metadata, preserve_nested_dicts=False
                     )
                     # Write the container-level metadata.
-                    if self._csv_writer_metadata is not None:
-                        self._csv_writer_metadata.write("\n")
-                        self._csv_writer_metadata.write(
+                    if writer_set.csv_writer_metadata is not None:
+                        writer_set.csv_writer_metadata.write("\n")
+                        writer_set.csv_writer_metadata.write(
                             "Stream Name,%s" % (channel_name)
                         )
                         for meta_key, meta_value in container_metadata.items():
-                            self._csv_writer_metadata.write("\n")
-                            self._csv_writer_metadata.write(
+                            writer_set.csv_writer_metadata.write("\n")
+                            writer_set.csv_writer_metadata.write(
                                 '%s,"%s"' % (str(meta_key), str(meta_value))
                             )
-                        self._csv_writer_metadata.write("\n")
+                        writer_set.csv_writer_metadata.write("\n")
 
-    def _log_metadata_hdf5(self) -> None:
+    def _log_metadata_hdf5(self, writer_set: _WriterSet) -> None:
         """Add experiment metadata on the HDF5 file."""
+        raw_metadata = {
+            **self._spec.experiment,
+            "Date": get_time_str(writer_set.start_time_s, "%Y-%m-%d"),
+            "Time": get_time_str(writer_set.start_time_s, "%H-%M-%S"),
+            "Comment": "HERMES multi-modal data acquisition system recording",
+            "Version": __version__,
+        }
+        if self._rotation_period_s is not None:
+            raw_metadata["ChunkIndex"] = str(writer_set.chunk_index)
+            raw_metadata["RotationPeriod"] = str(self._spec.rotation_period)
         file_metadata = convert_dict_values_to_str(
-            {
-                **self._spec.experiment,
-                "Date": get_time_str(self._spec.log_time_s, "%Y-%m-%d"),
-                "Time": get_time_str(self._spec.log_time_s, "%H-%M-%S"),
-                "Comment": "HERMES multi-modal data acquisition system recording",
-                "Version": __version__,
-            },
+            raw_metadata,
             preserve_nested_dicts=False,
         )
-        if self._hdf5_writer is not None:
-            file_group = self._hdf5_writer["/"]
+        if writer_set.hdf5_writer is not None:
+            file_group = writer_set.hdf5_writer["/"]
             file_group.attrs.update(file_metadata)
             # Add metadata per stream.
             # Flatten and prune the dictionary to make it HDF5 compatible.
@@ -662,7 +816,7 @@ class Storage(StorageInterface):
                     {DataContainer.metadata_class_name_key: type(container).__name__},
                     preserve_nested_dicts=False,
                 )
-                node_group = self._hdf5_writer["/".join([node_name])]
+                node_group = writer_set.hdf5_writer["/".join([node_name])]
                 node_group.attrs.update(container_metadata)
                 container_info = container.get_info_all()
                 for bundle_name, bundle_info in container_info.bundles.items():
@@ -672,7 +826,7 @@ class Storage(StorageInterface):
                     # Get data notes for each channel.
                     for channel_name, channel_info in bundle_info.channels.items():
                         try:
-                            channel_group = self._hdf5_writer[
+                            channel_group = writer_set.hdf5_writer[
                                 "/".join([node_name, bundle_name, channel_name])
                             ]
                             data_notes = channel_info.data_notes
@@ -687,36 +841,36 @@ class Storage(StorageInterface):
                         except KeyError:  # a writer was not created for this stream.
                             pass
 
-    def _log_metadata_video(self) -> None:
+    def _log_metadata_video(self, writer_set: _WriterSet) -> None:
         """Add experiment metadata on the video files.
 
         Dummy method, metadata is written on instantiation.
         """
         pass
 
-    def _log_metadata_audio(self) -> None:
+    def _log_metadata_audio(self, writer_set: _WriterSet) -> None:
         """Add experiment metadata on the audio files.
 
         Dummy method, metadata is written on instantiation.
         """
         pass
 
-    def _log_metadata(self):
+    def _log_metadata(self, writer_set: _WriterSet) -> None:
         """Convenience method to add metadata to all file types.
 
         Will include device-level metadata and any lower-level data notes.
         """
-        self._log_metadata_csv()
-        self._log_metadata_hdf5()
-        self._log_metadata_video()
-        self._log_metadata_audio()
+        self._log_metadata_csv(writer_set)
+        self._log_metadata_hdf5(writer_set)
+        self._log_metadata_video(writer_set)
+        self._log_metadata_audio(writer_set)
 
-    def _close_files_hdf5(self) -> None:
+    def _close_files_hdf5(self, writer_set: _WriterSet) -> None:
         """Flush/close the HDF5 file writer.
 
         Resizes datasets to remove extra empty rows.
         """
-        if self._hdf5_writer is not None:
+        if writer_set.hdf5_writer is not None:
             for node_name, container in self._data_containers.items():
                 container_info = container.get_info_all()
                 for bundle_name, bundle_info in container_info.bundles.items():
@@ -724,51 +878,60 @@ class Storage(StorageInterface):
                         continue
                     for channel_name, channel_info in bundle_info.channels.items():
                         try:
-                            dataset: h5py.Dataset = self._hdf5_writer[
+                            dataset: h5py.Dataset = writer_set.hdf5_writer[
                                 "/".join([node_name, bundle_name, channel_name])
                             ]  # type: ignore
                         except KeyError:  # a dataset was not created for this stream
                             continue
-                        starting_index = self._next_data_indices_hdf5[node_name][
+                        starting_index = writer_set.next_data_indices_hdf5[node_name][
                             bundle_name
                         ][channel_name]
                         ending_index = starting_index - 1
                         dataset.resize((ending_index + 1, *dataset.shape[1:]))
-            self._hdf5_writer.close()
-            self._hdf5_writer = None
+            writer_set.hdf5_writer.close()
+            writer_set.hdf5_writer = None
 
-    def _close_files_video(self) -> None:
+    def _close_files_video(self, writer_set: _WriterSet) -> None:
         """Flush/close the video files writers."""
-        for video_writer in self._video_writers.values():
-            video_writer.subproc.stdin.close()  # type: ignore
+        for video_writer in writer_set.video_writers.values():
+            if video_writer.subproc.stdin is not None:
+                try:
+                    video_writer.subproc.stdin.close()
+                except OSError:
+                    pass
             video_writer.subproc.wait()
-        self._video_writers = {}
+        writer_set.video_writers = {}
 
-    def _close_files_csv(self) -> None:
+    def _close_files_csv(self, writer_set: _WriterSet) -> None:
         """Flush/close the CSV file writers."""
-        for stream_writer in self._csv_writers.values():
+        for stream_writer in writer_set.csv_writers.values():
             stream_writer.file.close()
-        self._csv_writers = {}
-        if self._csv_writer_metadata is not None:
-            self._csv_writer_metadata.close()
-            self._csv_writer_metadata = None
+        writer_set.csv_writers = {}
+        if writer_set.csv_writer_metadata is not None:
+            writer_set.csv_writer_metadata.close()
+            writer_set.csv_writer_metadata = None
 
-    def _close_files_audio(self) -> None:
+    def _close_files_audio(self, writer_set: _WriterSet) -> None:
         """Flush/close the audio file writers."""
-        for audio_writer in self._audio_writers.values():
-            audio_writer.subproc.stdin.close()  # type: ignore
+        for audio_writer in writer_set.audio_writers.values():
+            if audio_writer.subproc.stdin is not None:
+                try:
+                    audio_writer.subproc.stdin.close()
+                except OSError:
+                    pass
             audio_writer.subproc.wait()
-        self._audio_writers = {}
+        writer_set.audio_writers = {}
 
-    def _close_files(self) -> None:
+    def _close_files(self, writer_set: _WriterSet) -> None:
         """Convenience method to close all files writers."""
-        self._close_files_csv()
-        self._close_files_hdf5()
-        self._close_files_video()
-        self._close_files_audio()
+        self._close_files_csv(writer_set)
+        self._close_files_hdf5(writer_set)
+        self._close_files_video(writer_set)
+        self._close_files_audio(writer_set)
 
     def _sync_write_hdf5(
         self,
+        writer_set: _WriterSet,
         node_name: str,
         bundle_name: str,
         channel_name: str,
@@ -777,13 +940,14 @@ class Storage(StorageInterface):
         """Write provided data to the HDF5 file.
 
         Args:
+            writer_set (_WriterSet): Active chunk's writer set.
             node_name (str): Valid unique tag of the `Node` owning the data.
             bundle_name (str): Valid data bundle name.
             channel_name (str): Valid data channel name.
             view (np.ndarray): View over contiguous memory of a batch of new samples.
         """
         try:
-            dataset: h5py.Dataset = self._hdf5_writer[
+            dataset: h5py.Dataset = writer_set.hdf5_writer[
                 "/".join([node_name, bundle_name, channel_name])
             ]  # type: ignore
         except KeyError:  # a dataset was not created for this stream
@@ -791,7 +955,9 @@ class Storage(StorageInterface):
 
         num_elements = view.shape[0]
         # Extend the dataset as needed while iterating over the `new_data`.
-        start_index = self._next_data_indices_hdf5[node_name][bundle_name][channel_name]
+        start_index = writer_set.next_data_indices_hdf5[node_name][bundle_name][
+            channel_name
+        ]
         # Expand the dataset if needed.
         if not (start_index + num_elements < len(dataset)):
             dataset.resize(
@@ -804,10 +970,12 @@ class Storage(StorageInterface):
         # Write the new entries.
         # Update the next starting index to use.
         start_index += num_elements
-        self._next_data_indices_hdf5[node_name][bundle_name][channel_name] = start_index
+        writer_set.next_data_indices_hdf5[node_name][bundle_name][channel_name] = (
+            start_index
+        )
 
         # Flush the file with the new data.
-        self._hdf5_writer.flush()
+        writer_set.hdf5_writer.flush()
 
     def _sync_write_video(
         self,
@@ -861,6 +1029,7 @@ class Storage(StorageInterface):
         node_name: str,
         bundle_name: str,
         is_flush: bool,
+        writer_set: _WriterSet,
     ) -> None:
         """Routes channel data from an atomic bundle to the corresponding synchronous writer.
 
@@ -872,6 +1041,7 @@ class Storage(StorageInterface):
                 channel_info.is_video or channel_info.is_audio
             ):
                 self._sync_write_hdf5(
+                    writer_set=writer_set,
                     node_name=node_name,
                     bundle_name=bundle_name,
                     channel_name=channel_name,
@@ -879,14 +1049,14 @@ class Storage(StorageInterface):
                 )
             elif self._spec.stream_video and channel_info.is_video:
                 self._sync_write_video(
-                    video_writer=self._video_writers[
+                    video_writer=writer_set.video_writers[
                         "/".join([node_name, bundle_name, channel_name])
                     ].subproc,
                     view=view,
                 )
             elif self._spec.stream_audio and channel_info.is_audio:
                 self._sync_write_audio(
-                    audio_writer=self._audio_writers[
+                    audio_writer=writer_set.audio_writers[
                         "/".join([node_name, bundle_name, channel_name])
                     ].subproc,
                     view=view,
@@ -895,7 +1065,7 @@ class Storage(StorageInterface):
                 channel_info.is_video or channel_info.is_audio
             ):
                 self._sync_write_csv(
-                    csv_writer=self._csv_writers[
+                    csv_writer=writer_set.csv_writers[
                         "/".join([node_name, bundle_name, channel_name])
                     ].file,
                     view=view,
@@ -907,6 +1077,7 @@ class Storage(StorageInterface):
         node_name: str,
         bundle_name: str,
         is_flush: bool,
+        writer_set: _WriterSet,
     ):
         """Asynchronously write all data channels of a bundle to file in a coroutine.
 
@@ -919,6 +1090,7 @@ class Storage(StorageInterface):
                 node_name=node_name,
                 bundle_name=bundle_name,
                 is_flush=is_flush,
+                writer_set=writer_set,
             ),
         )
 
@@ -930,7 +1102,10 @@ class Storage(StorageInterface):
 
         Polls data from each `Node` periodically or all at once.
 
-        The poll period is set by `self._stream_period_s`.
+        The poll period is set by `self._spec.stream_period_s`.
+        When `self._rotation_period_s` is configured, files are rotated into
+        time-bounded minifiles using ping-pong background pre-opening and
+        asynchronous background finalization so data acquisition is not stalled.
 
         Will loop until `self._is_streaming` is False, and then
         will do one final fetch/log if `self._is_flush` is True.
@@ -942,11 +1117,20 @@ class Storage(StorageInterface):
             The thread will be inactive until terminated.
             User is responsible to provision sufficient memory.
         """
-        last_log_time_s = None
+        last_log_time_mono: float | None = None
         # Set at the beginning of the iteration if `_is_flush` is externally modified to indicate cleanup and exit,
         #   to catch case where external command to flush happened while some of streamers already saved part of available data.
         is_flush_all_in_current_iteration = False
         is_cleanup_triggered = False
+
+        chunk_deadline_mono: float | None = None
+        preopen_lead_s: float = 0.0
+        if self._rotation_period_s is not None:
+            chunk_deadline_mono = time.monotonic() + self._rotation_period_s
+            preopen_lead_s = min(
+                self._rotation_period_s * 0.5,
+                max(10.0, 1.5 * self._spec.stream_period_s),
+            )
 
         while (self._is_streaming or self._is_flush) and not self._is_finished:
             if self._is_cleanup_event.is_set() and not is_cleanup_triggered:
@@ -955,21 +1139,56 @@ class Storage(StorageInterface):
 
             # Wait until it is time to write new data, which is either:
             #  1. This is the first iteration.
-            #  2. It has been at least `self._stream_period_s` since the last write.
-            #  3. Periodic logging has been deactivated.
-            while (
-                last_log_time_s is not None
-                and (
-                    time_to_next_period := (
-                        last_log_time_s + self._spec.stream_period_s - get_time()
+            #  2. It has been at least `self._spec.stream_period_s` since the last write.
+            #  3. The current rotated chunk has reached its rotation deadline.
+            #  4. Periodic logging has been deactivated.
+            while last_log_time_mono is not None and self._is_streaming:
+                if self._is_cleanup_event.is_set() and not is_cleanup_triggered:
+                    is_cleanup_triggered = True
+                    self.cleanup()
+                    break
+
+                now_mono = time.monotonic()
+
+                # Trigger background pre-opening of the next writer set before the rotation boundary.
+                if (
+                    self._rotation_period_s is not None
+                    and chunk_deadline_mono is not None
+                    and self._rotation_executor is not None
+                    and self._active_writers is not None
+                    and self._next_writer_future is None
+                    and now_mono >= chunk_deadline_mono - preopen_lead_s
+                ):
+                    self._next_writer_future = self._rotation_executor.submit(
+                        self._open_writer_set,
+                        self._active_writers.chunk_index + 1,
                     )
+
+                time_to_next_period = (
+                    last_log_time_mono + self._spec.stream_period_s - now_mono
                 )
-                > 0
-                and self._is_streaming
-            ):
+                if (
+                    self._rotation_period_s is not None
+                    and chunk_deadline_mono is not None
+                ):
+                    time_to_rotation = chunk_deadline_mono - now_mono
+                    if time_to_next_period <= 0 or time_to_rotation <= 0:
+                        break
+                    time_to_next_wake = min(time_to_next_period, time_to_rotation)
+                    if self._next_writer_future is None:
+                        time_to_preopen = (
+                            chunk_deadline_mono - preopen_lead_s
+                        ) - now_mono
+                        if time_to_preopen > 0:
+                            time_to_next_wake = min(time_to_next_wake, time_to_preopen)
+                else:
+                    if time_to_next_period <= 0:
+                        break
+                    time_to_next_wake = time_to_next_period
+
                 # Will wake up periodically to check if the experiment had been ended.
-                #   Will proceed only if time for next logging or if experiment ended.
-                await asyncio.sleep(min(1, time_to_next_period))
+                #   Will proceed only if time for next logging, rotation, pre-open, or exit.
+                await asyncio.sleep(min(1.0, max(0.0, time_to_next_wake)))
 
             # If running `Storage` in dump mode, wait until `_is_flush` is set externally.
             if not self._is_streaming and not self._is_flush:
@@ -980,26 +1199,77 @@ class Storage(StorageInterface):
             #   of time it takes to perform the write would be added to the log period.
             #   This would compound over time, leading to longer delays and more data to write each time.
             #   This becomes more severe as the write duration increases (e.g. videos).
-            last_log_time_s = get_time()
+            last_log_time_mono = time.monotonic()
             # If the log should be flushed, record that it is happening during this iteration for ALL streamers.
             if self._is_flush:
                 is_flush_all_in_current_iteration = True
 
+            active_writers = self._active_writers
             tasks = []
-            # Execute all data bundles writing concurrently.
-            for node_name, container in self._data_containers.items():
-                container_info = container.get_info_all()
-                for bundle_name, bundle_info in container_info.bundles.items():
-                    if bundle_name not in container_info.bundles_not_to_write:
-                        tasks.append(
-                            self._write_bundle(
-                                container=container,
-                                node_name=node_name,
-                                bundle_name=bundle_name,
-                                is_flush=is_flush_all_in_current_iteration,
+            # Execute all data bundles writing concurrently against the same active writer set.
+            if active_writers is not None:
+                for node_name, container in self._data_containers.items():
+                    container_info = container.get_info_all()
+                    for bundle_name, bundle_info in container_info.bundles.items():
+                        if bundle_name not in container_info.bundles_not_to_write:
+                            tasks.append(
+                                self._write_bundle(
+                                    container=container,
+                                    node_name=node_name,
+                                    bundle_name=bundle_name,
+                                    is_flush=is_flush_all_in_current_iteration,
+                                    writer_set=active_writers,
+                                )
                             )
-                        )
             await asyncio.gather(*tasks)
+
+            # Rotate atomically between bundle write iterations so every channel in a bundle
+            # (e.g. HDF5 timestamps/metadata and MKV/WAV frames) keeps exact entry-count parity.
+            if (
+                self._rotation_period_s is not None
+                and chunk_deadline_mono is not None
+                and self._rotation_executor is not None
+                and self._active_writers is not None
+                and self._is_streaming
+                and not is_flush_all_in_current_iteration
+            ):
+                now_mono = time.monotonic()
+                if now_mono >= chunk_deadline_mono:
+                    self._reap_closing_futures()
+                    if self._next_writer_future is not None:
+                        next_writers = await asyncio.wrap_future(
+                            self._next_writer_future
+                        )
+                        self._next_writer_future = None
+                    else:
+                        next_writers = await asyncio.get_event_loop().run_in_executor(
+                            self._rotation_executor,
+                            self._open_writer_set,
+                            self._active_writers.chunk_index + 1,
+                        )
+                    next_writers.start_time_s = get_time()
+                    old_writers = self._active_writers
+                    self._active_writers = next_writers
+
+                    chunk_deadline_mono += self._rotation_period_s
+                    if chunk_deadline_mono <= now_mono:
+                        chunk_deadline_mono = now_mono + self._rotation_period_s
+
+                    # Finalize and close the completed chunk in the background.
+                    self._closing_futures.append(
+                        self._rotation_executor.submit(
+                            self._finalize_writer_set, old_writers
+                        )
+                    )
+                elif (
+                    self._next_writer_future is None
+                    and now_mono >= chunk_deadline_mono - preopen_lead_s
+                ):
+                    self._next_writer_future = self._rotation_executor.submit(
+                        self._open_writer_set,
+                        self._active_writers.chunk_index + 1,
+                    )
+
             # If stream-logging is disabled, but a final flush had been requested,
             #   record that the flush is complete so streaming can really stop now.
             # Note that it also checks whether the flush was configured to happen for all streamers during this iteration.
@@ -1007,17 +1277,32 @@ class Storage(StorageInterface):
             #   the `self._is_flush` flag may have been set sometime during the data writing.
             #   In that case, all streamers would not have known to flush data and some data may be omitted.
             # flushing_log set True when `self._is_flush` was set before any streamer saved its data chunk,
-            #   to make ure nothing is left behind.
+            #   to make sure nothing is left behind.
             if (
                 (not self._is_streaming)
                 and self._is_flush
                 and is_flush_all_in_current_iteration
             ):
                 self._is_finished = True
-        # Log metadata.
-        self._log_metadata()
-        # Save and close the files.
-        self._close_files()
+
+        # Finalize (log metadata + save and close) the currently active writer set.
+        if self._active_writers is not None:
+            self._finalize_writer_set(self._active_writers)
+            self._active_writers = None
+
+        # Close and remove any pre-opened standby writer set that was never swapped in.
+        if self._next_writer_future is not None:
+            try:
+                unused_writers = self._next_writer_future.result()
+                self._discard_writer_set(unused_writers)
+            finally:
+                self._next_writer_future = None
+
+        # Wait for all previously rotated chunks to finish finalizing/closing.
+        for future in self._closing_futures:
+            future.result()
+        self._closing_futures.clear()
+
         # Close handles to the allocated shared memory for the `Streams`.
         for container in self._data_containers.values():
             container.close_all()

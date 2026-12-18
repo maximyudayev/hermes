@@ -149,3 +149,70 @@ def get_time_s_from_local_str(
     )
 
     return local_datetime.timestamp()
+
+
+def parse_duration_s(duration: str | int) -> int:
+    """Parse a duration specification into positive seconds.
+
+    Accepts strings in `"SS"`, `"MM:SS"`, or `"HH:MM:SS"` format,
+    as well as positive numeric values in seconds.
+
+    Args:
+        duration (str | int): Duration string or numeric seconds.
+
+    Returns:
+        int: Duration in seconds (strictly positive).
+
+    Raises:
+        ValueError: If the format is invalid or the resulting duration is not positive.
+    """
+    if isinstance(duration, bool):
+        raise ValueError("Duration must be a 'HH:MM:SS' string or an integer number of seconds.")
+
+    elif isinstance(duration, int):
+        if duration <= 0:
+            raise ValueError(f"Duration must be a finite positive number, got {duration!r}")
+        return duration
+
+    elif isinstance(duration, str):
+        cleaned = duration.strip()
+    
+        if not cleaned:
+            raise ValueError("Duration string cannot be empty.")
+
+        parts = cleaned.split(":")
+        if len(parts) not in (1, 2, 3):
+            raise ValueError(
+                f"Invalid duration format {duration!r}. Expected 'SS', 'MM:SS', or 'HH:MM:SS'."
+            )
+
+        try:
+            if len(parts) == 1:
+                hours = 0
+                minutes = 0
+                seconds = int(parts[0])
+            elif len(parts) == 2:
+                hours = 0
+                minutes = int(parts[0])
+                seconds = int(parts[1])
+            else:
+                hours = int(parts[0])
+                minutes = int(parts[1])
+                seconds = int(parts[2])
+        except ValueError as exc:
+            raise ValueError(
+                f"Invalid duration format {duration!r}. Expected numeric 'SS', 'MM:SS', or 'HH:MM:SS'."
+            ) from exc
+
+        if hours < 0 or minutes < 0 or seconds < 0:
+            raise ValueError(f"Duration components must be non-negative, got {duration!r}")
+
+        total_s = hours * 3600 + minutes * 60 + seconds
+        if total_s <= 0:
+            raise ValueError(f"Duration must be positive, got {duration!r}")
+        return total_s
+
+    else:
+        raise ValueError(
+            f"Duration must be a string (e.g. '10:00' or '01:00:00') or number, got {type(duration).__name__}"
+        )
