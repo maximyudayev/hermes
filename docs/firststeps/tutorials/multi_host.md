@@ -1,8 +1,14 @@
+---
+hide:
+  - tags
+tags:
+  - engineering
+---
+
 # Distributed Multi-Host Setup
 
 <div style="margin-bottom: 1.5rem;">
-  <span class="role-pill role-pill-engineering">Distributed Setup</span>
-  <span class="role-pill role-pill-safety">Network Orchestration</span>
+  <span class="role-pill role-pill-engineering">Engineering Track</span>
 </div>
 
 ## Orchestrating Multi-Computer Experiments Over LAN

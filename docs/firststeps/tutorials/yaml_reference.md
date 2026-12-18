@@ -1,8 +1,16 @@
+---
+hide:
+  - tags
+tags:
+  - clinical
+  - engineering
+---
+
 # YAML Configuration Reference
 
 <div style="margin-bottom: 1.5rem;">
-  <span class="role-pill role-pill-engineering">Configuration</span>
-  <span class="role-pill role-pill-clinical">No-Code Equivalent</span>
+  <span class="role-pill role-pill-clinical">Clinical Track</span>
+  <span class="role-pill role-pill-engineering">Engineering Track</span>
 </div>
 
 ## The HERMES Experiment Schema

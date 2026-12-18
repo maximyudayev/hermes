@@ -1,28 +1,37 @@
+---
+hide:
+  - tags
+tags:
+  - clinical
+---
+
 # Session Management & Safety
 
 <div style="margin-bottom: 1.5rem;">
   <span class="role-pill role-pill-clinical">Clinical Track</span>
-  <span class="role-pill role-pill-safety">Patient Safety</span>
 </div>
 
-## Operating Clinical Recording Sessions
+!!! note
+    Details coming soon!
+
+<h2>Operating Clinical Recording Sessions</h2>
 
 Once an experiment is configured, running the trial should be straightforward and safe. HERMES manages distributed processes automatically, allowing the clinical operator to focus entirely on the subject.
 
 ---
 
-## 1. Starting a Trial Session
+## Starting a Trial Session
 
-To launch an experiment, open a terminal on the Master PC (or press **Run** in the Visual Designer):
+Launch an experiment from the terminal on the Master PC using configuration file exported from [Experiment Builder](visual_designer.md):
 
 ```bash
-hermes-cli run experiment.yml
+hermes-cli -o data -f experiment.yml -e <sub_folder_1>=<id_1> [<sub_folder_2>=<id_2> ...]
 ```
 
 When this command executes:
 
-1. The **Master Broker** starts and initializes the local network ports.
-2. It automatically logs into all remote hosts (such as an exoskeleton companion computer or wearable backpack) via SSH and starts their respective slave processes.
+1. The **Master Broker** starts and initializes the local network connections.
+2. It automatically logs into all remote hosts (such as a second stationary PC or a wearable AI device) via SSH and starts their respective slave HERMES processes.
 3. All devices complete a barrier synchronization handshake.
 4. Data streaming and disk recording begin simultaneously across all devices.
 
@@ -30,54 +39,32 @@ When this command executes:
 sequenceDiagram
     autonumber
     actor Clinician
-    participant Master as Master Station (hermes-cli)
-    participant Remote as Remote Wearables / Exoskeleton
+    participant Master as Master Device
+    participant Remote as Slave Devices
     
     Clinician->>Master: Launch "hermes-cli run trial.yml"
     Note over Master, Remote: Automated SSH Handshake & Clock Sync
     Master-->>Clinician: Status: ALL SYSTEMS SYNCHRONIZED
-    Clinician->>Master: Press [SPACE] to Begin Trial Recording
     Master->>Remote: Trigger Synchronized Recording
-```
-
----
-
-## 2. Real-Time Emergency Stop (E-Stop)
-
-When human subjects interact with wearable robots, powered prostheses, or functional electrical stimulation (FES), unexpected patient movements or loss of balance can occur.
-
-HERMES incorporates dedicated **Safety & Emergency Stop Handlers**:
-
-```mermaid
-flowchart TD
-    EStop["Emergency Stop Triggered\n(Clinician presses ESC or E-Stop Key)"]
-    
-    subgraph Action ["Immediate Automated Response (< 5 ms)"]
-        Disarm["Disarm Actuation Pipelines\nCommand zero torque / disengage motors"]
-        SafetyLog["Emit Safety Disarm Event to Storage"]
-        KeepRec["Maintain Sensor Recording\nDo NOT shut down cameras/IMUs"]
+    loop Until User Stops
+        Master-->Remote: Exchange Data
     end
-
-    EStop --> Disarm
-    EStop --> SafetyLog
-    EStop --> KeepRec
+    Clinician->>Master: Press [SHIFT + Q] to Stop The Recording
+    Master->>Remote: Trigger Graceful Termination
+    Remote-->>Master: Status: SAFELY ENDED AND EXITED 
+    Master-->>Clinician: Status: TRIAL COMPLETED
 ```
-
-### Safety Features:
-* **Immediate Motor Disarm**: Actuator command pipelines are immediately commanded to a passive/safe zero-torque state within milliseconds.
-* **Continuous Sensor Logging**: Unlike a hard power cutoff, the HERMES emergency stop **does not abort data collection**. Sensor streams continue recording so that the kinematics and forces leading up to and following the event are completely preserved for post-incident review.
-* **Configurable Hotkeys**: Emergency triggers can be mapped to any standard USB button, keyboard hotkey (e.g., `ESC` or `Spacebar`), or wireless handheld clinical clicker.
 
 ---
 
-## 3. Graceful Trial Completion
+## Graceful Trial Completion
 
 When the patient finishes their trial protocol:
 
-1. Press `Ctrl + C` or enter `q` in the master terminal.
+1. Press `Shift + Q` in the master terminal.
 2. The Master Broker broadcasts a synchronized `CMD_STOP` packet to all local and remote nodes.
 3. Every node flushes any remaining buffered samples from its shared memory ring buffer to disk.
-4. HDF5 datasets and MKV video files are properly finalized, closed, and verified.
+4. HDF5 datasets and MKV video files, split in chunks of `rotation_period` are properly finalized, closed, and verified.
 5. A summary report is printed indicating total recorded duration, average frame rates, and zero dropped samples.
 
 ```

@@ -1,25 +1,38 @@
-# AidWear: Daily-use Active Leg Prosthesis
+---
+hide:
+  - tags
+tags:
+  - deployments
+---
+
+# AidWear: Daily Ambulation Active Leg Prosthesis
 
 <div style="margin-bottom: 1.5rem;">
-  <span class="role-pill role-pill-clinical">Clinical Case Study</span>
-  <!-- <span class="role-pill role-pill-engineering">Distributed Telemetry</span> -->
+  <span class="role-pill role-pill-deployments">Deployments</span>
 </div>
+
+<div align="center">
+  <img src="../assets/images/aidwear.jpg" alt="Powered adaptive prosthesis supporting in-the-wild activities of transfemoral and transtibial amputees" />
+</div>
+
+<div class="figure-caption">A transfemoral prosthesis wearer going about their day on an intelligent active knee-ankle device.</div>
 
 ## Clinical Challenge: Naturalistic Amputated Ambulation
 
-Clinical assessments conducted solely in sterile hospital gait laboratories often fail to reflect a patient's true mobility and fatigue in daily living. Understanding functional motor capacity requires **longitudinal monitoring in ecological home and community environments**.
+People who lost a leg rely on prostheses to restore agency. Passive devices are robust, but have limited assistance for propelling or lowering movements and cause gait assymetry that causes downstream anatomical complications. Active prostheses aim to mimic natural function of the lost limb. However, proprioception, real-time wearer state understanding and intervention remain a challenging bottleneck for ecological assited movement:
 
-However, capturing multi-sensor continuous physiological data in naturalistic settings introduces severe challenges:
-
-* **Heterogeneous Devices**: Synchronizing wireless IMUs, optical eye-tracking smart glasses, external validation video, and cardiovascular telemetry.
-* **Network Instability**: Patients move between rooms, through Wi-Fi dead zones, and outdoors.
-* **Massive Data Volumes**: Recording multi-camera high-resolution video alongside multi-channel sensor arrays produces hundreds of gigabytes per subject.
+* **Large Heterogeneous Data**: Real-time acquisition and processing of physiological, contextual and behavioral data from diverse on-body sensors, cameras and actuators impose a high toll on a system that must work reliably and predictably thorughout the day.
+* **Human in the Loop Personalization**: A person is dynamic - fatigue and stump soreness change movement patterns and produce compensatory motions.
+* **Real-world is not Predefined**: Real-world activities are not limited to level-ground walking - moving around the house requires complex chains of high-fidelity motions adjusted by the wearer in response to the interaction with the environment.
 
 ---
 
 ## The HERMES AidWear Solution
 
-The **AidWear** study at KU Leuven deployed HERMES across a 4-host distributed topology:
+The **AidWear** project used HERMES to rapidly develop a highly-integrated transfemoral and transtibial prostheses for intent-based AI-driven restorative gait control in challenges activities of daily living defined by the [CYBATHLON challenge](https://cybathlon.com/):
+
+!!! note
+    Update coming soon!
 
 ```mermaid
 graph TD
@@ -48,33 +61,12 @@ graph TD
 
 ## Technical Highlights
 
-### 1. Robust Distributed NTP Barrier Synchronization
-Before ambulatory trials begin, the Master PC and Wearable SBC execute the HERMES barrier handshake. Local NTP synchronization disciplines internal oscillator drift, bounding inter-host clock error to **$\pm 0.4\,\text{ms}$** across continuous multi-hour test sessions.
-
-### 2. Zero-Data-Loss Network Resilience
-When the patient walked beyond the range of the laboratory Wi-Fi router:
-
-* The wearable companion computer autonomously continued logging IMU, eye-tracking, and ECG data directly to its internal NVMe SSD.
-* Upon returning within Wi-Fi coverage, the ZeroMQ connection auto-healed without dropping a single sample.
-
-### 3. Integrated Annotation with PysioViz
-Following data capture, the recorded HDF5 files and synchronized MKV video streams were imported directly into [PysioViz](https://github.com/maximyudayev/pysioviz):
-
-* Video playback and multi-channel sensor graphs scroll in lockstep.
-* Clinical researchers visually annotated gait events (heel strikes, toe-offs, turns, and freezing episodes) to generate gold-standard ground truth labels for AI training.
-
-<div class="hermes-placeholder">
-  <div class="placeholder-icon">🎬</div>
-  <div class="placeholder-title">PysioViz Multi-Modal Annotation Interface</div>
-  <div class="placeholder-desc">
-    Synchronized visualization of multi-angle gait cameras, sEMG signal power envelopes, and 3D IMU angular velocity curves in PysioViz with timeline event annotation markers.
-  </div>
-</div>
-<div class="figure-caption">PysioViz enables seamless multi-modal inspection and ground-truth annotation of raw data captured by HERMES.</div>
+!!! note
+    Details coming soon!
 
 ---
 
 ## Clinical Impact
 
-* **Over 250 Hours of Flawless Recording**: Continuous ambulatory sessions spanning full clinical protocols recorded without a single unrecoverable data corruption incident.
-* **Sub-Millisecond Multi-Modal Alignment**: External high-speed video frames matched wearable IMU impact spikes with microsecond precision, eliminating manual synchronization claps or post-hoc cross-correlation shifting.
+!!! note
+    Details coming soon!

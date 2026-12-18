@@ -1,15 +1,24 @@
-# PyTorch Edge AI Integration
+---
+hide:
+  - tags
+tags:
+  - engineering
+---
+
+# On-Device Edge AI
 
 <div style="margin-bottom: 1.5rem;">
-  <span class="role-pill role-pill-engineering">Ecosystem Plugin</span>
-  <span class="role-pill role-pill-safety">Sub-20ms Inference</span>
+  <span class="role-pill role-pill-engineering">Engineering Track</span>
 </div>
 
-## `pysio-hermes-torch`: Drop-In Streaming PyTorch Inference
+!!! note
+    Details coming soon!
 
-The `pysio-hermes-torch` package bridges PyTorch deep learning models directly into HERMES real-time closed-loop pipelines with **zero memory serialization overhead**.
+<h2>Drop-In Streaming PyTorch Inference</h2>
 
-```
+HERMES lets you run your mainstream PyTorch models directly inside the real-time sensing pipelines for closed-loop intervention.
+
+<!-- ```
 [ Incoming Bio-Signals (sEMG / IMU) ]
                   │
                   ▼ (Direct Pointer Slice)
@@ -84,4 +93,4 @@ class GaitPhaseEstimator(TorchPipeline):
 
 1. **TorchScript / JIT Compilation**: Always export your models using `torch.jit.trace` or `torch.jit.script` to eliminate Python runtime overhead.
 2. **CUDA Graphs**: For fixed-size input tensors, capture your forward pass in a CUDA graph to reduce GPU launch latency from 1.5 ms down to under $50\,\mu\text{s}$.
-3. **Quantization (INT8)**: On resource-constrained wearable companions (e.g., Raspberry Pi 5 or LattePanda), quantize weights to INT8 to run inference in under $8\,\text{ms}$ on CPU.
+3. **Quantization (INT8)**: On resource-constrained wearable companions (e.g., Raspberry Pi 5 or LattePanda), quantize weights to INT8 to run inference in under $8\,\text{ms}$ on CPU. -->

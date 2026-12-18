@@ -32,7 +32,7 @@ hide:
   <p>
     <a href="clinical/"><span class="role-pill role-pill-clinical">🩺 Clinical Track</span></a>
     <a href="architecture/"><span class="role-pill role-pill-engineering">⚙️ Engineering Track</span></a>
-    <a href="case_studies/"><span class="role-pill role-pill-safety">🏥 Proven Deployments</span></a>
+    <a href="case_studies/"><span class="role-pill role-pill-deployments">🏥 Proven Deployments</span></a>
   </p>
 </div>
 
@@ -107,7 +107,7 @@ It establishes the foundation for health data pipelines and wearable intelligent
       <li><strong>Integrate With Your Lab:</strong> Rich out-of-the-box centralized access to Xsens, TMSi, Moxy, Vicon, Delsys, Cometa, Pupil Labs, and more.</li>
       <li><strong>Bounded Data Loss Guarantee:</strong> Configure how frequently to save your accumulated data to avoid loss (e.g. 10 s).</li>
       <li><strong>Post-Hoc Data Recovery:</strong> Data repair tools for corrupted sensors and video files when the computer unexpectedly shut down.</li>
-      <li><strong>Visual Node Designer:</strong> Configure trials visually as block diagrams without touching code.</li>
+      <li><strong>Visual Node Designer:</strong> Configure experiments visually as block diagrams without touching code.</li>
     </ul>
     <div class="hermes-card-footer">
       <a href="clinical/">Explore Clinical Track →</a>
@@ -122,7 +122,7 @@ It establishes the foundation for health data pipelines and wearable intelligent
     <ul>
       <li><strong>Build New Health Systems:</strong> Build healthcare applications and devices using the extensive development framework.</li>
       <li><strong>Distributed Multi-Device Setup:</strong> Compose sensor networks from multiple host devices for collaborative sensing and interventions.</li>
-      <li><strong>PyTorch In-The-Loop:</strong> Drop-in your trained AI model directly into the intelligent sensing-interventino loop.</li>
+      <li><strong>PyTorch In-The-Loop:</strong> Drop-in your trained AI model directly into the intelligent sensing-intervention loop.</li>
       <li><strong>Extendibility:</strong> Integrate new commercial and custom sensors, mobile devices, apps, and health robots.</li>
     </ul>
     <div class="hermes-card-footer">
@@ -135,7 +135,7 @@ It establishes the foundation for health data pipelines and wearable intelligent
 
 ## Proven Observational and Interventional Deployments
 
-HERMES is not a theoretical prototype. It serves as the real-time runtime engine powering major clinical research projects at KU Leuven's e-Media Research Lab:
+HERMES is not a theoretical prototype. It serves as the real-time runtime engine powering major clinical research projects at <a href="https://iiw.kuleuven.be/onderzoek/emedia" target="_blank" rel="noopener noreferrer">KU Leuven's e-Media Research Lab</a> and <a href="https://www.brubotics.eu/" target="_blank" rel="noopener noreferrer">VUB's BruBotics Research Center</a>:
 
 <div class="hermes-grid">
   <div class="hermes-card">
@@ -177,24 +177,24 @@ HERMES is not a theoretical prototype. It serves as the real-time runtime engine
 
 ---
 
-## Multimodal Sensor & Device Hub
+## Multimodal Hub
 
-HERMES provides pre-built, production-tested streaming adapters across the gold standards of physiological sensing, biomechanics, and video acquisition:
+HERMES provides pre-built, production-tested streaming adapters across the gold standards of physiological, behavioral, and movement sensing:
 
 | Domain                           | Integrated Subpackages & Hardware                                                                                                                                                                                                      |
 | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Kinematics & MoCap**           | `hermes-mvn` (Xsens MVN MoCap), `hermes-dots` (Movella DOTs IMUs), `hermes-awinda` (Xsens Awinda IMUs), `hermes-niclasenseme` (Nicla Sense ME IMUs), `hermes-vicon` (Vicon Nexus)                                                      |
 | **Physiology**                   | `hermes-tmsi` (SAGA ECG/EEG/HD-EMG), `hermes-moxy` (NIRS muscle oxygenation), `hermes-delsys` (Delsys Trigno sEMG), `hermes-cometa` (WavePlus wireless sEMG), `hermes-moticon` (OpenGo pressure insoles), `hermes-vicon` (Vicon Nexus) |
 | **Vision & Eye-Tracking**        | `hermes-pupillabs` (Pupil Labs eye tracker), `hermes-basler` (High-res GigE cameras), `hermes-webcam` (Integrated/USB webcam)                                                                                                          |
-| **Audio**                        | `hermes-mic` (Integrated/USB webcam)                                                                                                                                                                                                   |
+| **Audio**                        | `hermes-mic` (Integrated/USB microphones)                                                                                                                                                                                                   |
 | **Edge AI & Telemetry**          | `hermes-torch` (PyTorch streaming wrapper), `hermes-gui` (Live telemetry stream dashboard)                                                                                                                                             |
-| **Annotation & Post-Processing** | `pysioviz` (PyQt6 multimodal visualization and annotation)                                                                                                                                                                             |
+| **Post-Processing** | `pysioviz` (PyQt6 multimodal visualization and annotation)                                                                                                                                                                             |
 
-👉 **[Browse the Full Ecosystem & Plugin Hub →](ecosystem/index.md)**
+👉 **[Browse the Full Ecosystem →](ecosystem/index.md)**
 
 ---
 
-## Quick Installation
+## Quickstart
 
 ``` bash
 # Install HERMES core framework
@@ -208,7 +208,7 @@ uv add pysio-hermes-torch
 
 ---
 
-## Citation & Academic Reference
+## Citation
 
 If you use HERMES in your scientific studies, clinical trials, robotics and AI implementations, please cite and email `maxim [dot] yudayev [at] gmail [dot] com`:
 

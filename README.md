@@ -1,9 +1,9 @@
 <h1 align="center">
   <picture>
     <!-- Source for dark mode -->
-    <source media="(prefers-color-scheme: dark)" srcset="images/logo_dark.png" media="(width = 60%)">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo_dark.png" media="(width = 60%)">
     <!-- Fallback image for light mode and other clients -->
-    <img src="images/logo.png" alt="HERMES: Heterogeneous Edge Realtime Measurement and Execution System" width="60%">
+    <img src="docs/assets/logo_light.png" alt="HERMES: Heterogeneous Edge Realtime Measurement and Execution System" width="60%">
   </picture>
 
   <br>
@@ -30,58 +30,40 @@
   <a href="#contact">Contact</a>
 </p>
 
-<p align="center">
-  <img src="images/data_snapshot.png" alt="Snapshot of longitudinal synchronization in heterogenous multimodal data captured with HERMES from a real exoskeleton experiment with four separate host devices - Raspberry Pi 5 exoskeleton controller, LattePanda 3 Delta wearable companion, Xsens MoCap system connected to a laptop, and a camera PC with 4 high-resolution cameras" />
-</p>
+<div align="center"><img src="docs/assets/images/teaser.png" alt="Overview of the system architecture on one of the distributed hosts" width="80%"></div>
+<br>
 
 HERMES for the Greek mythology analogy of the god of communication and speed, protector of information, the gods' herald. He embodies the nature of smooth and reliable communication. His role accurately resonates with the vision of this framework: facilitate reliable and fast exchange of continuously generated multimodal physiological and external data across distributed wireless and wired multi-sensor hosts for synchronized realtime data collection, in-the-loop AI stream processing, and analysis, in intelligent med- and health-tech (wearable) applications.
 
 <br>
-<div align="center"><img src="images/overview.png" alt="Overview of the system architecture on one of the distributed hosts" width="80%"></div>
+<div align="center"><img src="docs/assets/images/synchronization.png" alt="Snapshot of longitudinal synchronization in heterogenous multimodal data captured with HERMES from a real exoskeleton experiment with four separate host devices - Raspberry Pi 5 exoskeleton controller, LattePanda 3 Delta wearable companion, Xsens MoCap system connected to a laptop, and a camera PC with 4 high-resolution cameras"></div>
 <br>
 
 HERMES offers out-of-the-box streaming integrations to a number of commercial sensor devices and systems, high resolution cameras, templates for extension with custom user devices, and a ready-made wrapper for easy PyTorch AI model insertion. It reliably and synchronously captures heterogeneous data across distributed interconnected devices on a local network in a continuous manner, and enables realtime AI processing at the edge toward personalized intelligent closed-loop interventions of the user. All continuously acquired data is periodically flushed to disk for as long as the system has disk space, as MKV/MP4 and HDF5 files, for video and sensor data, respectively.
 
 # Quickstart
-<!-- TODO: suggest using UV -->
+We extensively use and recommend using [UV](https://docs.astral.sh/uv/getting-started/installation/). It can coexist with your current global Python environment and makes dependency management reliable and blazing fast.
+
 ## Core
-Create a Python 3 virtual environment `python -m venv .venv` (python >= 3.7).
+Create a Python 3 virtual environment `uv venv` for your project.
 
-Activate it with `.venv/bin/activate` for Linux or `.venv\Scripts\activate` for Windows.
-
-Single-command install HERMES into your project along other dependendices. 
+Single-command install HERMES release versions into the project alongside other dependendices. 
 ```bash
-pip install pysio-hermes
+uv add pysio-hermes
 ```
 
 ## Extra
-All the integrated, validated and supported sensor devices are separately installable as `pysio-hermes-<subpackage_name>`, like:
+All the integrated, validated and supported systems (sensors, frameworks, devices, algorithms) are separately installable as `pysio-hermes-<subpackage_name>`, like:
 ```bash
-pip install pysio-hermes-torch
+uv add pysio-hermes-mvn
 ```
-Will install the AI processing subpackage to wrap user-specified PyTorch models.
+will install the Xsens MVN Analyze subpackage to interface the Xsens Awinda IMU MoCap suit.
 
-<details>
-  <summary>List of supported devices <i>(continuously updated)</i></summary>
-Some subpackages require OEM software installation, check each below for detailed prerequisites.
+The <i>(continuously updated)</i> zoo of supported subpackages can be found [here](https://yudayev.com/hermes/ecosystem/)
 
-- `torch` [Wrapper for PyTorch AI models](https://github.com/maximyudayev/hermes-torch)
-- `pupillabs` [Pupil Labs Core smartglasses](https://github.com/maximyudayev/hermes-pupillabs)
-- `basler` [Basler cameras](https://github.com/maximyudayev/hermes-basler)
-- `dots` [Movella DOTs IMUs](https://github.com/maximyudayev/hermes-dots)
-- `mvn` [Xsens MVN Analyze MoCap suit](https://github.com/maximyudayev/hermes-mvn)
-- `awinda` [Xsens Awinda IMUs](https://github.com/maximyudayev/hermes-awinda)
-- `cometa` [Cometa WavePlus sEMG](https://github.com/maximyudayev/hermes-cometa)
-- `moticon` [Moticon OpenGo pressure insoles](https://github.com/maximyudayev/hermes-moticon)
-- `tmsi` [TMSi SAGA physiological signals](https://github.com/maximyudayev/hermes-tmsi)
-- `vicon` [Vicon Nexus capture system](https://github.com/maximyudayev/hermes-vicon)
-- `moxy` [Moxy muscle oxygenation monitor](https://github.com/maximyudayev/hermes-moxy)
+> [!IMPORTANT]
+> Some subpackages require device OEM's software installation and may be limited to specific platform, check each for detailed prerequisites.
 
-The following subpackages are in development.
-- `gui` [Live monitoring dashboard](https://github.com/maximyudayev/hermes-gui)
-- `mic` [PC-attached generic microphone](https://github.com/maximyudayev/hermes-mic)
-
-</details>
 <br>
 
 ### FFmpeg (Optional)
@@ -98,9 +80,12 @@ Make a copy of the `examples/video_codec_<type>.yml`, that matches your video en
    ```
 1. Open a new terminal window and check that FFmpeg can be correctly found by the system `where ffmpeg`.
 
-#### Linux
+#### Linux (excl. NVIDIA Jetson)
 1. Install with the package manager `sudo apt-get install ffmpeg`.
 1. Check that ffmpeg is on path `which ffmpeg`.
+
+#### NVIDIA Jetson
+1. Build FFmpeg from source using the [Jetson patch](https://github.com/gjrtimmer/jetson-ffmpeg) to leverage hardware acceleration.
 
 ## Running
 The system runs based on YAML configuration files, where connection to other hosts, and local or remote [Producer](https://yudayev.com/hermes/api/nodes/producer/)'s, [Consumer](https://yudayev.com/hermes/api/nodes/consumer/)'s, [Pipeline](https://yudayev.com/hermes/api/nodes/pipeline/)'s.
@@ -113,7 +98,7 @@ Check out the [full documentation site](https://yudayev.com/hermes) for more usa
 
 # Data Annotation
 <br>
-<div align="center"><img src="images/gui.gif" alt="PysioViz: A dashboard for visualization and annotation of collected multimodal data for AI workflows" width="80%"></div>
+<div align="center"><img src="docs/assets/images/gui.gif" alt="PysioViz: A dashboard for visualization and annotation of collected multimodal data for AI workflows" width="80%"></div>
 <br>
 
 We developed [PysioViz](https://github.com/maximyudayev/pysioviz) a complementary local dashboard based on [PyQt6](https://doc.qt.io/qtforpython-6/index.html), for analysis and annotation of the raw collected HERMES multimodal data. We use it ourselves to generate ground truth labels for the AI training workflows. Check it out and leave feedback!
@@ -137,9 +122,9 @@ These are some of our own projects enabled by HERMES to excite you to adopt it i
 <br>
 
 # License
-This sourcecode is licensed under the MIT license - see the [LICENSE](https://github.com/maximyudayev/hermes/blob/main/LICENSE) file for details.
+This sourcecode is licensed under the MIT license - see the [LICENSE](LICENSE) file for details.
 
-The project's logo is distributed under the CC BY-NC-ND 4.0 license  - see the [LOGO-LICENSE](https://github.com/maximyudayev/hermes/blob/main/LOGO_LICENSE.md).
+The project's logo is distributed under the CC BY-NC-ND 4.0 license  - see the [LOGO-LICENSE](LOGO_LICENSE.md).
 
 # Citation
 When using in your project, research, or product, please cite the following and notify us so we can update the index of success stories enabled by HERMES.

@@ -1,13 +1,22 @@
+---
+hide:
+  - tags
+tags:
+  - clinical
+---
+
 # Trial Setup & Pre-Flight Checklist
 
 <div style="margin-bottom: 1.5rem;">
   <span class="role-pill role-pill-clinical">Clinical Track</span>
-  <span class="role-pill role-pill-safety">Protocol Guidelines</span>
 </div>
+
+!!! note
+    Details coming soon!
 
 Running a clinical trial with human subjects requires a predictable routine. This guide outlines the recommended protocol for preparing your recording environment, attaching body-worn sensors, and conducting pre-flight verification before bringing a participant into the trial area.
 
----
+<!-- ---
 
 ## Pre-Flight Clinical Checklist
 
@@ -21,12 +30,12 @@ flowchart LR
     S4 --> S5["5. Live Trial\nExecute Protocol"]
 ```
 
-### 1. Network Infrastructure & Time Synchronization
+### Network Infrastructure & Time Synchronization
 * Ensure all host computers (e.g., Master Lab PC, Wearable Companion LattePanda, Exoskeleton Controller) are connected to the same dedicated local Wi-Fi router or gigabit switch.
 * Verify that the local NTP server is active on the Master PC so that slave clocks synchronize to within $\pm 1\,\text{ms}$.
 * Check that SSH access between hosts is active without password prompts (using SSH public key authentication configured by your systems engineer).
 
-### 2. Sensor Placement & Skin Preparation
+### Sensor Placement & Skin Preparation
 For electrophysiological sensors (e.g., Cometa WavePlus sEMG or TMSi EEG/EMG):
 
 1. **Skin Cleansing**: Clean the skin over target muscle bellies thoroughly using 70% isopropyl alcohol wipes.
@@ -44,7 +53,7 @@ For electrophysiological sensors (e.g., Cometa WavePlus sEMG or TMSi EEG/EMG):
 
 ---
 
-## 3. The 10-Second Dry Run
+## The 10-Second Dry Run
 
 Before positioning the subject in the gait corridor or exoskeleton, run a brief 10-second test session to verify that all devices check in:
 
@@ -61,10 +70,10 @@ Once the dry run completes, inspect the output directory to confirm that `.h5` f
 
 ---
 
-## 4. Subject Ingestion & Calibration Routine
+## Subject Ingestion & Calibration Routine
 
 During patient testing, follow a standard initial movement routine:
 
 1. **Neutral Pose (3 seconds)**: Have the subject stand upright and motionless for 3 seconds. This establishes baseline IMU gravity vectors and resting sEMG baselines.
 2. **Synchronization Stamp (Optional)**: If using external optical cameras not directly connected to HERMES, have the subject perform a single firm heel strike or foot tap to provide an easily identifiable optical and inertial impulse.
-3. **Begin Trial**: Signal the master console operator to initiate recording.
+3. **Begin Trial**: Signal the master console operator to initiate recording. -->

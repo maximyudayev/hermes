@@ -1,17 +1,49 @@
-# Physiological & Bio-Signal Plugins
+---
+hide:
+  - tags
+tags:
+  - clinical
+  - engineering
+---
+
+# Physiology & Behavior
 
 <div style="margin-bottom: 1.5rem;">
   <span class="role-pill role-pill-clinical">Clinical Track</span>
-  <span class="role-pill role-pill-engineering">Electrophysiology</span>
+  <span class="role-pill role-pill-engineering">Engineering Track</span>
 </div>
 
-## Clinical-Grade Physiological Ingestion
+!!! note
+    Details coming soon!
 
-HERMES interfaces medical-grade electrophysiological and physiological sensing systems, streaming microvolt-level bio-signals directly into zero-copy ring buffers.
+<h2>Clinical-Grade Physiological and Behavioral Data</h2>
+
+HERMES interfaces medical-grade electrophysiological sensors and systems, streaming heterogeneous high-rate bio-signals directly into a single data collection system.
+
+<!-- ---
+
+## Delsys Trigno Wireless sEMG
+
+Delsys Trigno is a clinical research standard for surface electromyography (sEMG), providing miniature wireless probes with built-in differential amplification.
+
+* **Package**: `pysio-hermes-delsys`
+* **Transport**: USB receiver unit (Delsys Trigno Base Station).
+* **Sampling Rate**: Up to 4,730 Hz per sEMG channel.
+* **Channel Support**: Up to 32 simultaneous wireless electrodes (e.g., Tibialis Anterior, Soleus, Gastrocnemius, Rectus Femoris).
+* **Buffer Configuration**: Uses pre-allocated shared memory with symmetric channel grouping, ensuring sample alignment across all muscle channels.
+
+```yaml
+# Ingestion block inside experiment.yml
+- name: "emg_collector"
+  type: "hermes.delsys.DelsysProducer"
+  sampling_rate_hz: 4370
+  channels: ["TA_L", "SOL_L", "GAS_L", "RF_L", "TA_R", "SOL_R", "GAS_R", "RF_R"]
+  buf_len: 40000
+```
 
 ---
 
-## 1. Cometa WavePlus Wireless sEMG (`pysio-hermes-cometa`)
+## Cometa WavePlus Wireless sEMG
 
 Cometa WavePlus is a clinical research standard for surface electromyography (sEMG), providing miniature wireless probes with built-in differential amplification.
 
@@ -32,7 +64,7 @@ Cometa WavePlus is a clinical research standard for surface electromyography (sE
 
 ---
 
-## 2. TMSi SAGA Physiological System (`pysio-hermes-tmsi`)
+## TMSi SAGA Physiological System
 
 TMSi SAGA provides ultra-high-impedance, multi-channel electrophysiological data acquisition for High-Density sEMG (HD-sEMG) and EEG.
 
@@ -44,7 +76,7 @@ TMSi SAGA provides ultra-high-impedance, multi-channel electrophysiological data
 
 ---
 
-## 3. Moticon OpenGo Wireless Pressure Insoles (`pysio-hermes-moticon`)
+## Moticon OpenGo Wireless Pressure Insoles
 
 Moticon OpenGo insoles measure plantar pressure distribution and temporal gait parameters during unconstrained movement.
 
@@ -55,7 +87,7 @@ Moticon OpenGo insoles measure plantar pressure distribution and temporal gait p
 
 ---
 
-## 4. Pupil Labs Core Eye Tracker (`pysio-hermes-pupillabs`)
+## Pupil Labs Core Eye Tracker
 
 Pupil Labs Core smart glasses record visual gaze behavior, fixations, and pupil dilation in naturalistic tasks.
 
@@ -66,11 +98,11 @@ Pupil Labs Core smart glasses record visual gaze behavior, fixations, and pupil 
 
 ---
 
-## 5. Moxy Muscle Oxygenation Monitor (`pysio-hermes-moxy`)
+## Moxy Muscle Oxygenation Monitor
 
 Moxy monitors muscle oxygen saturation ($SmO_2$) and total hemoglobin concentration ($tHb$) using near-infrared spectroscopy (NIRS).
 
 * **Package**: `pysio-hermes-moxy`
 * **Transport**: ANT+ USB stick or BLE.
 * **Sampling Rate**: 0.5 Hz to 2 Hz.
-* **Clinical Utility**: Continuous assessment of local muscle fatigue, oxidative metabolism, and hemodynamic recovery in rehabilitation trials.
+* **Clinical Utility**: Continuous assessment of local muscle fatigue, oxidative metabolism, and hemodynamic recovery in rehabilitation trials. -->

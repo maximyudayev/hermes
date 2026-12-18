@@ -1,8 +1,14 @@
+---
+hide:
+  - tags
+tags:
+  - deployments
+---
+
 # AID-FOG: Longitudinal At-Home Monitoring
 
 <div style="margin-bottom: 1.5rem;">
-  <span class="role-pill role-pill-clinical">Clinical Case Study</span>
-  <!-- <span class="role-pill role-pill-engineering">Edge AI & Cueing</span> -->
+  <span class="role-pill role-pill-deployments">Deployments</span>
 </div>
 
 <div align="center">
@@ -24,7 +30,10 @@ External sensory cues (such as rhythmic acoustic beats, visual floor projections
 
 ## The HERMES AID-FOG Solution
 
-In the **AID-FOG** project at KU Leuven, HERMES operates as the wearable real-time runtime engine running on a patient-worn companion computer.
+In the **AID-FOG** international project carried out over 500+ hours of longitudinal observations in the homes of Parkinson's patients across Belgium, Germany and Israel, HERMES established a mobile multimodal sensing lab that enabled clinicians and engineers to unlock previously inaccessible insights into the manifestation of freezing-of-gait in the natural environment. HERMES closed the observation-to-intervention pathway with reusable wearable systems for real-time sensing and AI intervention.
+
+!!! note
+    Update coming soon!
 
 ```mermaid
 flowchart TD
@@ -56,7 +65,7 @@ flowchart TD
 2. **Feature Windowing**: The AID-FOG `Pipeline` node emits new IMU samples with zero memory copies into an AI input ring buffer.
 3. **Neural Inference**: A real-time TCN network computes current freezing probability under 5 ms.
 4. **Closed-Loop Intervention**: If freeze probability exceeds the personalized clinical threshold of the hysteresis filter, the earbuds node sends a BLE cueing command to the patient's earbuds to play on-demand a rhythmic tone, prompting the patient to re-initiate stepping.
-5. **Continuous Clinical Record**: The entire session is logged to HDF5 for post-trial analysis in [PysioViz](https://github.com/maximyudayev/pysioviz).
+5. **Continuous Clinical Record**: The entire session is logged to HDF5 for post-trial analysis in [PysioViz](/hermes/ecosystem/pysioviz).
 
 <!-- ---
 
@@ -107,9 +116,15 @@ hosts:
 
 ## Technical Highlights
 
+!!! note
+    Details coming soon!
+
 ---
 
 ## Clinical Impact
+
+!!! note
+    Details coming soon!
 
 <!-- * **$88\%$ Reduction in Episode Duration**: Real-time auditory cueing triggered within 40 ms of freeze onset significantly reduced patient freezing duration.
 * **Zero Lost Clinical Data**: Across 40+ patient walking trials in hospital corridors, the fail-safe storage architecture maintained 100% data recovery with zero corrupted trial files. -->

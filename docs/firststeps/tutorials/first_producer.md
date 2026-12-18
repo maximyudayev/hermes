@@ -1,8 +1,14 @@
+---
+hide:
+  - tags
+tags:
+  - engineering
+---
+
 # Building a Custom Sensor Node: The 6-Step Recipe
 
 <div style="margin-bottom: 1.5rem;">
-  <span class="role-pill role-pill-engineering">Developer Guide</span>
-  <span class="role-pill role-pill-safety">Deterministic Recipe</span>
+  <span class="role-pill role-pill-engineering">Engineering Track</span>
 </div>
 
 ## Extending HERMES to New Hardware

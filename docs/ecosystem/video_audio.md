@@ -1,19 +1,32 @@
-# Video, Audio & Hardware Codecs
-
-<div style="margin-bottom: 1.5rem;">
-  <span class="role-pill role-pill-engineering">Media Ingestion</span>
-  <span class="role-pill role-pill-safety">Hardware Accelerated</span>
-</div>
-
-## High-Throughput Video & Audio Ingestion
-
-In gait laboratories and clinical assessment corridors, optical validation is essential to verify gait kinematics, ground-truth motor blocks, and participant safety. However, streaming multiple high-speed cameras (e.g., 1080p @ 120 FPS) generates hundreds of megabytes per second.
-
-HERMES couples **direct SDK frame ingestion** into raw byte circular buffers with **asynchronous FFmpeg hardware-accelerated video encoding**.
-
+---
+hide:
+  - tags
+tags:
+  - clinical
+  - engineering
 ---
 
-## 1. Basler Industrial Cameras (`pysio-hermes-basler`)
+# Video & Audio
+
+<div style="margin-bottom: 1.5rem;">
+  <span class="role-pill role-pill-clinical">Clinical Track</span>
+  <span class="role-pill role-pill-engineering">Engineering Track</span>
+</div>
+
+!!! note
+    Details coming soon!
+
+<h2>High-Throughput Video & Audio Ingestion</h2>
+
+HERMES brings high-bandwidth video and audio data synchronized alongside your other sensors.
+
+<!-- In gait laboratories and clinical assessment corridors, optical validation is essential to verify gait kinematics, ground-truth motor blocks, and participant safety. However, streaming multiple high-speed cameras (e.g., 1080p @ 120 FPS) generates hundreds of megabytes per second. -->
+
+<!-- HERMES couples **direct SDK frame ingestion** into raw byte circular buffers with **asynchronous FFmpeg hardware-accelerated video encoding**. -->
+
+<!-- ---
+
+## Basler Industrial Cameras
 
 The `pysio-hermes-basler` package interfaces industrial USB3 and GigE machine-vision cameras via the Basler pylon SDK.
 
@@ -23,9 +36,8 @@ The `pysio-hermes-basler` package interfaces industrial USB3 and GigE machine-vi
 * **Synchronization**: Hardware trigger input (TTL pulse) or software timestamp synchronization via HERMES `toa_s`.
 * **Zero-Copy Memory**: Incoming image buffers are written directly into flat byte ring buffers (`RawBytesSharedMemoryCircularBuffer`), paired with index pointers recording frame ID, byte offset, and Unix epoch arrival time.
 
----
 
-## 2. Hardware Codec Acceleration (FFmpeg)
+### Hardware Codec Acceleration (FFmpeg)
 
 Encoding raw video in software can consume 100% of CPU cores, robbing computational headroom from real-time AI and control loops.
 
@@ -38,7 +50,7 @@ HERMES provides pre-configured hardware-accelerated codec profiles that offload 
 | **AMD CPU / Radeon GPU** | `examples/video_codec_amd.yml` | AMF (`h264_amf`) |
 | **NVIDIA Jetson (Orin / Xavier)**| `examples/video_codec_jetson.yml`| V4L2 Hardware Codec (`h264_v4l2m2m`) |
 
-### Example Codec Configuration:
+#### Example Codec Configuration:
 
 ```yaml
 # video_codec_nvidia.yml
@@ -57,10 +69,10 @@ video_codec:
 
 ---
 
-## 3. Acoustic Ingestion: `pysio-hermes-mic`
+## Acoustic Devices
 
 Capturing acoustic feedback, clinician vocal cues, or environmental sounds:
 * **Package**: `pysio-hermes-mic`
 * **Transport**: PortAudio / ALSA device streaming.
 * **Sampling Rate**: 16 kHz to 48 kHz (16-bit PCM).
-* **Persistence**: Encoded asynchronously to MP3 or lossless FLAC streams.
+* **Persistence**: Encoded asynchronously to MP3 or lossless FLAC streams. -->

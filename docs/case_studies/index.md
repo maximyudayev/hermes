@@ -1,11 +1,17 @@
-# Clinical Case Studies & Validation
+---
+hide:
+  - tags
+tags:
+  - deployments
+---
+
+# Case Studies & Validation
 
 <div style="margin-bottom: 1.5rem;">
-  <span class="role-pill role-pill-clinical">Clinical Track</span>
-  <span class="role-pill role-pill-engineering">Case Studies</span>
+  <span class="role-pill role-pill-deployments">Deployments</span>
 </div>
 
-## Clinically Proven Closed-Loop Implementations
+<h2>Clinically Proven Closed-Loop Implementations</h2>
 
 HERMES was developed and validated in real-world human-subject studies at KU Leuven’s e-Media Research Lab. Rather than remaining an abstract framework, it serves as the core real-time infrastructure powering three major clinical research projects:
 

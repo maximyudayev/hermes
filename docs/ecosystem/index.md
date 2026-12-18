@@ -1,8 +1,16 @@
+---
+hide:
+  - tags
+tags:
+  - clinical
+  - engineering
+---
+
 # Sensor & AI Ecosystem Hub
 
 <div style="margin-bottom: 1.5rem;">
-  <span class="role-pill role-pill-clinical">Ecosystem Directory</span>
-  <span class="role-pill role-pill-engineering">Modular Architecture</span>
+  <span class="role-pill role-pill-clinical">Clinical Track</span>
+  <span class="role-pill role-pill-engineering">Engineering Track</span>
 </div>
 
 ## Modular, Separately Installable Subpackages
@@ -11,7 +19,7 @@ HERMES is designed with a **thin, high-performance core** (`pysio-hermes`) and a
 
 ``` mermaid
 flowchart TD
-    Core["<strong>pysio-hermes</strong><br/>(Core SDK)"]
+    Core["<strong>pysio-hermes</strong><br/>(Core)"]
     
     Bio["Biomechanics\n& MoCap"]
     Phys["Physiology\n& Bio-Signals"]
@@ -57,7 +65,7 @@ flowchart TD
     <div class="hermes-card-platforms">
       <span class="platform-badge" title="Linux"><svg><use href="#icon-linux"/></svg></span>
       <span class="platform-badge" title="Windows 10 / 11"><svg><use href="#icon-windows"/></svg></span>
-      <span class="platform-badge platform-badge--wip" title="WIP: Apple macOS"><svg><use href="#icon-apple"/></svg></span>
+      <span class="platform-badge platform-badge--wip" title="Not tested: Apple macOS"><svg><use href="#icon-apple"/></svg></span>
       <span class="platform-badge" title="Raspberry Pi (ARM64)"><svg><use href="#icon-raspberry"/></svg></span>
       <span class="platform-badge" title="NVIDIA Jetson (CUDA)"><svg><use href="#icon-nvidia"/></svg></span>
     </div>
@@ -186,12 +194,31 @@ flowchart TD
       <a href="physiological/#tmsi-saga">View Docs →</a>
     </div>
   </div>
+  
+  <div class="hermes-card">
+    <h3>💪 Muscle Oxygenation: Moxy</h3>
+    <p>
+      <code>pysio-hermes-moxy</code><br>
+      Portable non-invasive NIRS device for real-time muscle oxygenation (SmO2) and total hemoglobin (tHb) data streaming through ANT+ wireless protocol.
+    </p>
+    <div class="hermes-card-platforms">
+      <span class="platform-badge platform-badge--wip" title="Not tested: Linux"><svg><use href="#icon-linux"/></svg></span>
+      <span class="platform-badge" title="Windows 10 / 11"><svg><use href="#icon-windows"/></svg></span>
+      <span class="platform-badge platform-badge--wip" title="Not tested: Apple macOS"><svg><use href="#icon-apple"/></svg></span>
+      <span class="platform-badge platform-badge--wip" title="Not tested: Raspberry Pi (ARM64)"><svg><use href="#icon-raspberry"/></svg></span>
+      <span class="platform-badge platform-badge--wip" title="Not tested: NVIDIA Jetson (CUDA)"><svg><use href="#icon-nvidia"/></svg></span>
+    </div>
+    <div class="hermes-card-footer">
+      <span>Status: <strong>Production</strong></span>
+      <a href="physiological/#moxy">View Docs →</a>
+    </div>
+  </div>
 
   <div class="hermes-card">
     <h3>🕺 Full-Body MoCap: Xsens MVN</h3>
     <p>
       <code>pysio-hermes-mvn</code><br>
-      Integration with Xsens MVN Analyze MoCap suits. Streams 23-segment joint kinematics, segment positions, and global Center of Mass.
+      Integration with Xsens MVN Analyze MoCap suits. Streams 23-segment 3D-pose, joint angles, linear and angular segment kinematics, subject Center of Mass, and 17-tracker raw IMU and orientation data.
     </p>
     <div class="hermes-card-platforms">
       <span class="platform-badge" title="Linux (Network Stream Receiver)"><svg><use href="#icon-linux"/></svg></span>
@@ -208,7 +235,7 @@ flowchart TD
     <h3>🕺 Biomechanics: Vicon Nexus</h3>
     <p>
       <code>pysio-hermes-vicon</code><br>
-      Bridge to DataStream SDK for real-time marker-based MoCap, ground reaction plates, and electrophysiology data from the Vicon system.
+      Bridge to DataStream SDK for real-time marker-based MoCap, ground reaction plates, and electrophysiology data (e.g. Delsys/Cometa) from the Vicon system.
     </p>
     <div class="hermes-card-platforms">
       <span class="platform-badge" title="Windows 10 / 11"><svg><use href="#icon-windows"/></svg></span>
@@ -261,7 +288,7 @@ flowchart TD
     <h3>🏃 Kinematics: Xsens Awinda MTw</h3>
     <p>
       <code>pysio-hermes-awinda</code><br>
-      Synchronized 802.15.4 multi-sensor ingestion of Xsens Awinda MTw IMUs with inertial and orientation data.
+      Synchronized 802.15.4 multi-sensor ingestion of Xsens Awinda MTw IMUs with inertial and orientation data, through the Xsens portable USB receiver.
     </p>
     <div class="hermes-card-platforms">
       <span class="platform-badge" title="Windows 10 / 11"><svg><use href="#icon-windows"/></svg></span>
@@ -277,7 +304,7 @@ flowchart TD
     <h3>👣 Plantar Pressure: Moticon Insoles</h3>
     <p>
       <code>pysio-hermes-moticon</code><br>
-      Plantar pressure distribution, Center of Pressure (COP) coordinates, and ground reaction forces from Moticon OpenGo wireless sensor insoles.
+      Bridge to OpenGo Desktop for real-time plantar pressure distribution, Center of Pressure (COP) coordinates, and total force streaming from Moticon OpenGo wireless sensor insoles.
     </p>
     <div class="hermes-card-platforms">
       <span class="platform-badge" title="Windows 10 / 11"><svg><use href="#icon-windows"/></svg></span>
@@ -292,7 +319,7 @@ flowchart TD
     <h3>📊 Data Annotation: PysioViz GUI</h3>
     <p>
       <code>pysioviz</code><br>
-      Complementary PyQt6 desktop dashboard for multi-modal timeline visualization, gait event labeling, and ground truth generation.
+      Complementary editable PyQt6 desktop dashboard for multi-modal timeline visualization, gait event labeling, ground truth generation, and AI overlays plotting.
     </p>
     <div class="hermes-card-platforms">
       <span class="platform-badge" title="Linux"><svg><use href="#icon-linux"/></svg></span>
@@ -304,18 +331,29 @@ flowchart TD
       <a href="pysioviz/">View Docs →</a>
     </div>
   </div>
+
+  <div class="hermes-card">
+    <h3>🛠️ Your Custom Devices</h3>
+    <p>
+      <code>pysio-hermes-&lt;yours&gt;</code><br>
+      Subpackage templates to integrate new commercial sensors or your own custom hardware devices and algorithms.
+    </p>
+    <div class="hermes-card-platforms">
+      <span class="platform-badge" title="Linux"><svg><use href="#icon-linux"/></svg></span>
+      <span class="platform-badge" title="Windows 10 / 11"><svg><use href="#icon-windows"/></svg></span>
+      <span class="platform-badge" title="Apple macOS"><svg><use href="#icon-apple"/></svg></span>
+      <span class="platform-badge" title="Raspberry Pi (ARM64)"><svg><use href="#icon-raspberry"/></svg></span>
+      <span class="platform-badge" title="NVIDIA Jetson (CUDA)"><svg><use href="#icon-nvidia"/></svg></span>
+    </div>
+    <div class="hermes-card-footer">
+      <span>Status: <strong>Production</strong></span>
+      <a href="custom_extensions/">View Docs →</a>
+    </div>
+  </div>
 </div>
 
 ---
 
-## Future Satellite Documentation Sites
+<!-- ## Future Satellite Documentation Sites
 
-Each subpackage is maintained in its own dedicated repository. Under the upcoming multi-repo documentation architecture (`mkdocs-multirepo`), each package's complete API and hardware setup guides will be unified directly into this mono-hub.
-
-<!-- - [hermes-torch Repository](https://github.com/maximyudayev/hermes-torch)
-- [hermes-dots Repository](https://github.com/maximyudayev/hermes-dots)
-- [hermes-mvn Repository](https://github.com/maximyudayev/hermes-mvn)
-- [hermes-cometa Repository](https://github.com/maximyudayev/hermes-cometa)
-- [hermes-moticon Repository](https://github.com/maximyudayev/hermes-moticon)
-- [hermes-basler Repository](https://github.com/maximyudayev/hermes-basler)
-- [pysioviz Repository](https://github.com/maximyudayev/pysioviz) -->
+Each subpackage is maintained in its own dedicated repository. Under the upcoming multi-repo documentation architecture (`mkdocs-multirepo`), each package's complete API and hardware setup guides will be unified directly into this mono-hub. -->

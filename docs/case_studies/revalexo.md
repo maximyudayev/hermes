@@ -1,24 +1,39 @@
+---
+hide:
+  - tags
+tags:
+  - deployments
+---
+
 # RevalExo: Lower-Body Rehabilitation Exoskeleton
 
 <div style="margin-bottom: 1.5rem;">
-  <span class="role-pill role-pill-clinical">Clinical Case Study</span>
-  <!-- <span class="role-pill role-pill-engineering">Wearable Robotics</span> -->
+  <span class="role-pill role-pill-deployments">Deployments</span>
 </div>
 
-## Clinical Challenge: Impaired Motor Rehabilitation
+<div align="center">
+  <img src="../assets/images/revalexo.jpg" alt="Adaptive lower-limb exoskeleton for impaired populations" />
+</div>
 
-Powered lower-limb exoskeletons assist stroke survivors and patients with spinal cord injury in regaining functional walking capacity. However, conventional exoskeletons enforce rigid, pre-programmed trajectories:
+<div class="figure-caption">An assisted older adult navigating a fatiguing obstacle course as part of personalized rehabiliation trajectory.</div>
 
-- **The Patient is Passive**: Rigid control does not encourage active neural engagement or voluntary muscular effort.
+## Clinical Challenge: Impaired Motor Function in Activities of Daily Living
+
+Powered lower-limb exoskeletons provide mobility agency to stroke survivors, older adults and patients with sarcopenia by providing assistance in complex daily movements. However, conventional exoskeletons do not personalize to the wearer's individual rehabilitation trajectories, are rigid in function, and rely on non-exhaustive predefined activities:
+
 - **Biomechanical Resistance**: If the patient's intended movement does not align with the fixed robotic cycle, the device fights against the user, causing discomfort and unsafe joint shear forces.
+- **The Patient is Passive**: Fixed control strategy does not encourage active patient engagement for mobility restoration.
 
-**Assistive-as-needed (AAN) control** requires decoding the user's voluntary neuromuscular intention via surface electromyography (sEMG) and joint kinematics, commanding **adaptive assistive torque in real time (&lt; 20 ms)**.
+**Adaptive assistance** requires infering the user's intent and physiological state, commanding **assistive torque in real time** $(&lt; 100 ms)$.
 
 ---
 
 ## The HERMES RevalExo Solution
 
-In the **RevalExo** project at KU Leuven, HERMES operates across a distributed two-computer mechatronic architecture:
+In the **RevalExo** project conducted on impaired populations in rehabilitation clinics, HERMES facilitates distributed intelligence across a four-computer system:
+
+!!! note
+    Update coming soon!
 
 ``` mermaid
 flowchart TD
@@ -53,7 +68,10 @@ flowchart TD
 
 ## Technical Highlights
 
-### 1. High-Bandwidth sEMG Streaming without GIL Stalls
+!!! note
+    Details coming soon!
+
+<!-- ### 1. High-Bandwidth sEMG Streaming without GIL Stalls
 
 Acquiring 16 channels of sEMG at 2,000 Hz generates 32,000 measurements per second. In standard Python frameworks, receiving and processing these arrays causes major garbage collection and serialization stalls.
 
@@ -66,11 +84,14 @@ The onboard exoskeleton computer runs a dedicated `Producer` interfacing the mot
 
 ### 3. Integrated Clinician Safety Abort
 
-The clinical physiotherapist monitors the trial via the master console. Pressing the emergency safety switch disarms all motor assistance within **3 milliseconds**, commanding the motors into transparent backdriveable zero-torque mode while sensor recording continues uninterrupted.
+The clinical physiotherapist monitors the trial via the master console. Pressing the emergency safety switch disarms all motor assistance within **3 milliseconds**, commanding the motors into transparent backdriveable zero-torque mode while sensor recording continues uninterrupted. -->
 
 ---
 
 ## Clinical Impact
 
-- **Active Voluntary Participation**: Patients demonstrated a $34\%$ increase in voluntary muscular engagement compared to passive robotic walking.
-- **Deterministic Timing**: Over 100,000 continuous strides, end-to-end sensing-to-actuation latency remained strictly bounded at **$16.4 \pm 1.8\,\text{ms}$**, completely avoiding perturbation-induced gait instabilities.
+!!! note
+    Details coming soon!
+
+<!-- - **Active Voluntary Participation**: Patients demonstrated a $34\%$ increase in voluntary muscular engagement compared to passive robotic walking.
+- **Deterministic Timing**: Over 100,000 continuous strides, end-to-end sensing-to-actuation latency remained strictly bounded at **$16.4 \pm 1.8\,\text{ms}$**, completely avoiding perturbation-induced gait instabilities. -->

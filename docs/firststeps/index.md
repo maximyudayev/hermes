@@ -1,5 +1,8 @@
 # Getting Started
 
+!!! info
+    The **Guide** section is under construction and is coming soon!
+
 Follow this guide to install HERMES, set up network time synchronization, configure your devices, and launch your first experiment.
 
 ---
