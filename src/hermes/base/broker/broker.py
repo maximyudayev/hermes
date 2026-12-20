@@ -28,6 +28,7 @@
 from multiprocessing import Process, Queue
 from multiprocessing.synchronize import Event as EventClass
 from typing import Callable, Optional
+from loguru import logger
 import zmq
 
 from hermes.utils.node_utils import launch_node
@@ -220,16 +221,15 @@ class Broker(BrokerInterface):
         while self._sm.is_continue() and not self._is_quit_event.is_set():
             self._sm.run()
         if self._is_quit_event.is_set():
-            print(
-                "Keyboard exit signalled. Safely closing and saving, have some patience...",
-                flush=True,
+            logger.info(
+                "Keyboard exit signalled. Safely closing and saving, have some patience..."
             )
         self._sm.kill()
         # Continue with the FSM until it gracefully wraps up.
         while self._sm.is_continue():
             self._sm.run()
         self._stop()
-        print("Experiment ended, thank you for using our system <3", flush=True)
+        logger.info("Experiment ended, thank you for using our system <3")
 
     def _fanout_user_input(self, user_input: tuple[float, str]) -> None:
         """Forward user keyboard input from the main thread of the parent process, to all the subprocesses.

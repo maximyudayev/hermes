@@ -7,11 +7,18 @@ name = "pysio-hermes"
 version = "0.6.0"
 requires-python = ">=3.7"
 authors = [
-  { name="Maxim Yudayev", email="maxim.yudayev@gmail.com" },
-  { name="e-Media Research Lab @ KU Leuven", email="emedia@kuleuven.be" },
+  { name = "Maxim Yudayev", email = "maxim.yudayev@gmail.com" },
+  { name = "e-Media Research Lab @ KU Leuven", email = "emedia@kuleuven.be" },
 ]
 description = "A realtime physiological sensing and edge AI processing framework"
-keywords = ["embedded ai", "wearables", "sensors", "streaming", "realtime processing", "physiology"]
+keywords = [
+  "embedded ai",
+  "wearables",
+  "sensors",
+  "streaming",
+  "realtime processing",
+  "physiology",
+]
 readme = { file = "README.md", content-type = "text/markdown" }
 license = "MIT"
 license-files = ["LICENSE", "LOGO_LICENSE.md"]
@@ -26,7 +33,7 @@ classifiers = [
   "Topic :: Scientific/Engineering",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
   "Topic :: Scientific/Engineering :: Medical Science Apps.",
-  "Topic :: System :: Distributed Computing"
+  "Topic :: System :: Distributed Computing",
 ]
 dependencies = [
   "pyzmq",
@@ -42,14 +49,11 @@ dependencies = [
   "openpyxl",
   "orjson",
   "python-statemachine",
+  "loguru",
 ]
 
 [project.optional-dependencies]
-dev = [
-  "zensical",
-  "mkdocstrings-python",
-  "ruff",
-]
+dev = ["zensical", "mkdocstrings-python", "ruff"]
 
 [project.scripts]
 hermes-cli = "hermes.cli:app"

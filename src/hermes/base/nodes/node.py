@@ -27,6 +27,7 @@
 
 from abc import abstractmethod
 from typing import Optional
+from loguru import logger
 import zmq
 
 from hermes.utils.zmq_utils import (
@@ -89,7 +90,7 @@ class Node(NodeInterface):
         while self._sm.is_continue():
             self._sm.run()
         self._cleanup()
-        print("%s exited, goodbye <3" % self.node_id, flush=True)
+        logger.bind(node=self.node_id).info("Node exited, goodbye <3")
 
     @abstractmethod
     def _initialize(self):
@@ -123,7 +124,7 @@ class Node(NodeInterface):
         pass
 
     def _deactivate_kill_poller(self) -> None:
-        print("%s received KILL signal" % self.node_id, flush=True)
+        logger.bind(node=self.node_id).info("Received KILL signal")
         try:
             self._poller.unregister(self._killsig)
         except KeyError:

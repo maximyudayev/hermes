@@ -29,6 +29,7 @@ from abc import ABC, abstractmethod
 import queue
 from typing import Any, Callable, Iterable
 from collections import OrderedDict, deque
+from loguru import logger
 
 
 class BufferInterface(ABC):
@@ -276,7 +277,9 @@ class AlignedFifoBuffer(BufferInterface):
                 self._buffer[key].append(None)
             self._buffer[key].append(data)
         else:
-            print("%d packet of %s arrived too late." % (counter, key), flush=True)
+            logger.bind(counter=counter, key=key).warning(
+                "Packet arrived too late"
+            )
         is_every_key_has_data = all([len(buf) for buf in self._buffer.values()])
         is_some_key_exceeds_stale_period = any(
             [len(buf) >= self._timesteps_before_stale for buf in self._buffer.values()]
@@ -322,7 +325,7 @@ class AlignedFifoBuffer(BufferInterface):
         try:
             return self._output_queue.get(timeout=timeout)
         except queue.Empty:
-            print("Timed out on no more snapshots in the output Queue.")
+            logger.warning("Timed out waiting for snapshots in output queue")
             return None
 
 

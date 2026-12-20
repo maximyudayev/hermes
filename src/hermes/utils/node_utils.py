@@ -26,10 +26,12 @@
 # ############
 
 from multiprocessing import Queue
+from loguru import logger
 
 from hermes.base.nodes.node import Node
 from hermes.base.nodes.node_interface import NodeInterface
 from hermes.utils.di_utils import search_module_class
+from hermes.utils.log import configure_process_logger
 
 
 def launch_node(spec: dict, input_queue: "Queue[tuple[float, str]]"):
@@ -43,6 +45,18 @@ def launch_node(spec: dict, input_queue: "Queue[tuple[float, str]]"):
     module_name: str = spec["package"]
     class_name: str = spec["class"]
     class_args: dict = spec["settings"]
-    node_class: type[NodeInterface] = search_module_class(module_name, class_name)
-    node: Node = node_class(node_id=node_id, **class_args, input_queue=input_queue)
-    node()
+    logging_spec = class_args.get("logging_spec")
+    log_dir = getattr(logging_spec, "log_dir", None)
+    host_ip: str = class_args.get("host_ip", "")
+    configure_process_logger(log_dir=log_dir, node_id=node_id, host_ip=host_ip)
+    try:
+        node_class: type[NodeInterface] = search_module_class(module_name, class_name)
+        node: Node = node_class(node_id=node_id, **class_args, input_queue=input_queue)
+        node()
+    except Exception:
+        logger.opt(exception=True).critical(
+            "Node process crashed with an uncaught exception"
+        )
+        raise
+    finally:
+        logger.complete()

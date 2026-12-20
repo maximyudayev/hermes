@@ -29,6 +29,7 @@ from abc import ABC
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Generator, Iterable, Iterator, Mapping, Optional, Dict, Tuple
+from loguru import logger
 import numpy as np
 
 from hermes.datastructures.shared_memory import (
@@ -234,9 +235,10 @@ class DataBundle:
                 else:
                     raise KeyError
             except KeyError:
-                print(
-                    "Video format %s is not supported when specifying video pixel format and write format on a channel."
-                    % video_format
+                logger.bind(
+                    channel=channel_name, video_format=video_format
+                ).warning(
+                    "Video format is not supported when specifying video pixel format and write format on a channel"
                 )
 
         # Record audio format to use by FFmpeg, for saving audio.
@@ -247,9 +249,10 @@ class DataBundle:
                 else:
                     raise KeyError
             except KeyError:
-                print(
-                    "Audio format %s is not supported when specifying audio sample format and write format on a channel."
-                    % audio_format
+                logger.bind(
+                    channel=channel_name, audio_format=audio_format
+                ).warning(
+                    "Audio format is not supported when specifying audio sample format and write format on a channel"
                 )
 
         # Some metadata to keep track of during running to measure the actual frame rate.

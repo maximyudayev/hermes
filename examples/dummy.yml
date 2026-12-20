@@ -27,7 +27,7 @@
 
 host_ip: "127.0.0.1"
 is_master_broker: True
-duration_s: 60
+duration_s: 120
 
 remote_subscriber_ips: []
 remote_publisher_ips: []

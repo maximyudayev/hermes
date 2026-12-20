@@ -36,6 +36,7 @@ import yaml
 import json
 import argparse
 import platform
+from loguru import logger
 
 try:
     # For Python 3.8+
@@ -48,8 +49,15 @@ try:
     __version__ = version("pysio-hermes")
 except PackageNotFoundError:
     __version__ = "NA"
+
 from hermes.base.broker.broker import Broker
 from hermes.utils.argparse_utils import ParseExperimentKwargs, validate_path
+from hermes.utils.log import (
+    LogLevelEnum,
+    LOG_LEVEL_ENV_VAR,
+    configure_process_logger,
+    merge_jsonl_logs,
+)
 from hermes.utils.time_utils import get_time
 from hermes.utils.zmq_utils import (
     PORT_BACKEND,
@@ -99,6 +107,15 @@ def define_parser() -> argparse.ArgumentParser:
         action="count",
         default=0,
         help="increase level of logging verbosity [0,3]",
+    )
+    parser.add_argument(
+        "--log_level",
+        "-l",
+        type=str.upper,
+        choices=[v.value for v in LogLevelEnum],
+        default=LogLevelEnum.INFO.value,
+        help="minimum level of logs printed to the terminal "
+        "(JSONL log files always capture all levels)",
     )
     parser.add_argument(
         "--version", action="version", version="%(prog)s v" + __version__
@@ -230,7 +247,9 @@ def parse_config_file(
             config: dict = yaml.safe_load(config_str)
             parser.set_defaults(**config)
         except yaml.YAMLError as e:
-            print(e, flush=True)
+            logger.bind(config_file=args.config_file).opt(exception=e).error(
+                "Error parsing YAML file"
+            )
             exit("Error parsing YAML file.")
     args = parser.parse_args()
     return parser, args
@@ -267,7 +286,7 @@ def parse_json_string(
         config: dict = json.loads(config_str)
         parser.set_defaults(**config)
     except json.JSONDecodeError as e:
-        print(e, flush=True)
+        logger.opt(exception=e).error("Error parsing JSON string")
         exit("Error parsing JSON string.")
     args = parser.parse_args()
     return parser, args
@@ -330,7 +349,9 @@ def load_codec_spec(args: argparse.Namespace) -> argparse.Namespace:
             try:
                 args.logging_spec["video_codec"] = VideoCodec(**yaml.safe_load(f))
             except yaml.YAMLError as e:
-                print(e)
+                logger.bind(
+                    video_codec_config_filepath=args.video_codec_config_filepath
+                ).opt(exception=e).error("Error parsing video codec YAML file")
             # Replace `video_image_format` with appropriate enum value
             args.producer_specs = [
                 replace_video_format_nested(spec) for spec in args.producer_specs
@@ -338,7 +359,7 @@ def load_codec_spec(args: argparse.Namespace) -> argparse.Namespace:
     return args
 
 
-def init_output_files(args: argparse.Namespace) -> tuple[float, str, str]:
+def init_output_files(args: argparse.Namespace) -> tuple[float, str]:
     """Prepare output directories and return paths for logging files.
 
     This function computes the experiment `log_dir` using `args.out_dir`
@@ -351,10 +372,8 @@ def init_output_files(args: argparse.Namespace) -> tuple[float, str, str]:
             `out_dir`, `experiment` and `host_ip`.
 
     Returns:
-        tuple[float, str, str]: A tuple containing `(log_time_s, log_dir,
-            log_history_filepath)` where `log_time_s` is the master start time,
-            `log_dir` is the directory created for logs and
-            `log_history_filepath` is the per-host log filename.
+        tuple[float, str]: A tuple containing `(log_time_s, log_dir)` where `log_time_s` is the master start time,
+            `log_dir` is the directory created for logs.
 
     Exits:
         Calls `exit()` if the experiment directory already exists.
@@ -363,7 +382,6 @@ def init_output_files(args: argparse.Namespace) -> tuple[float, str, str]:
     log_dir: str = os.path.join(
         args.out_dir, *map(lambda tup: "_".join(tup), args.experiment.items())
     )
-    log_history_filepath: str = os.path.join(log_dir, "%s.log" % args.host_ip)
 
     try:
         if args.overwrite:
@@ -378,7 +396,7 @@ def init_output_files(args: argparse.Namespace) -> tuple[float, str, str]:
             % log_dir
         )
 
-    return log_time_s, log_dir, log_history_filepath
+    return log_time_s, log_dir
 
 
 def configure_specs(
@@ -555,7 +573,7 @@ def launch_slave_hosts(
                     [f"{conn['ssh_username']}@{conn['ssh_host_ip']}", remote_cmd]
                 )
             except yaml.YAMLError as e:
-                print(e, flush=True)
+                logger.opt(exception=e).error("Error parsing slave YAML files")
                 exit("Error parsing slave YAML files.")
 
     if platform.system() == "Windows":
@@ -600,10 +618,17 @@ def app():
     parser = define_parser()
     args = parse_args(parser)
 
-    log_time_s, log_dir, log_history_filepath = init_output_files(args)
+    log_time_s, log_dir = init_output_files(args)
+    os.environ[LOG_LEVEL_ENV_VAR] = args.log_level
+    configure_process_logger(
+        log_dir=log_dir,
+        node_id=f"broker_{args.host_ip}",
+        host_ip=args.host_ip,
+        console_level=args.log_level,
+    )
     args, node_specs = configure_specs(args, log_time_s, log_dir)
 
-    set_start_method("spawn")
+    # set_start_method("spawn")
 
     # Launch slave hosts over SSH if the current broker is master and any connections are specified.
     if args.is_master_broker and args.connections:
@@ -657,11 +682,19 @@ def app():
     )
     stdin_thread.start()
 
-    # Only master host runs with duration, others wait for commands.
-    if args.is_master_broker:
-        local_broker(args.duration_s)
-    else:
-        local_broker()
+    try:
+        # Only master host runs with duration, others wait for commands.
+        if args.is_master_broker:
+            local_broker(args.duration_s)
+        else:
+            local_broker()
+    finally:
+        merge_jsonl_logs(
+            log_dir,
+            remove_sources=True,
+            log_time_s=log_time_s,
+            hermes_version=__version__,
+        )
 
     if args.is_master_broker and args.connections:
         for proc in slave_procs:

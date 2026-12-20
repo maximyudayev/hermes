@@ -27,6 +27,7 @@
 
 import importlib
 from typing import Any
+from loguru import logger
 
 
 def search_module_class(module_name: str, class_name: str) -> type[Any]:
@@ -41,7 +42,9 @@ def search_module_class(module_name: str, class_name: str) -> type[Any]:
     try:
         module = importlib.import_module(module_path)
     except ImportError as e:
-        print(e, flush=True)
+        logger.bind(module_path=module_path).opt(exception=e).error(
+            "Failed to import subpackage"
+        )
         raise ImportError(
             "Could not import subpackage '%s'. "
             "Ensure it is installed: pip install pysio-hermes-%s"

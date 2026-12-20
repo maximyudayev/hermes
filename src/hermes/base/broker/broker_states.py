@@ -29,6 +29,7 @@ from typing import Callable, Optional
 import time
 import zmq
 from statemachine import StateMachine, State
+from loguru import logger
 
 from hermes.utils.time_utils import get_time
 from hermes.utils.types import ZMQResult
@@ -162,9 +163,9 @@ class BrokerStateMachine(StateMachine):
 
         broker_name = broker_name.decode("utf-8")
         host_ip = self._context._get_host_ip()
-        print(
-            "%s sent %s to %s" % (broker_name, cmd.decode("utf-8"), host_ip),
-            flush=True,
+        cmd_str = cmd.decode("utf-8")
+        logger.bind(peer=broker_name, host_ip=host_ip, cmd=cmd_str).info(
+            "Received broker sync command"
         )
         if (
             cmd == CMD_ACK.encode("utf-8")
@@ -204,7 +205,7 @@ class BrokerStateMachine(StateMachine):
         """Hook when entering Running state."""
         self._context._set_broker_ready()
         self._context._set_state(self)
-        print("\n\n### %s ###\n\n" % (CMD_GO), flush=True)
+        logger.bind(cmd=CMD_GO).info("Experiment started")
         self._is_running = True
         duration_s = self._context._get_duration()
         if duration_s is not None:
@@ -254,10 +255,8 @@ class BrokerStateMachine(StateMachine):
                 if cmd == CMD_HELLO:
                     num_left_to_sync -= 1
                     node_addresses[node_name] = address
-                    print(
-                        "%s connected to %s with %s message."
-                        % (node_name, host_ip, cmd),
-                        flush=True,
+                    logger.bind(node=node_name, host_ip=host_ip, cmd=cmd).info(
+                        "Node connected"
                     )
             self._context._set_node_addresses(node_addresses)
             self.send("to_sync_broker_barrier")
@@ -309,7 +308,9 @@ class BrokerStateMachine(StateMachine):
                 sync_host_socket.send_multipart(
                     [address, b"", host_ip.encode("utf-8"), CMD_START.encode("utf-8")]
                 )
-                print("%s sending %s to %s" % (host_ip, CMD_START, name), flush=True)
+                logger.bind(host_ip=host_ip, cmd=CMD_START, target=name).info(
+                    "Sending command to node"
+                )
 
             self.send("to_ready_barrier")
 
@@ -329,11 +330,9 @@ class BrokerStateMachine(StateMachine):
                     node_name = node_name.decode("utf-8")
                     if cmd == CMD_IS_START.encode("utf-8"):
                         self._nodes_left_to_start.discard(node_name)
-                        print(
-                            "%s responded to %s with %s message."
-                            % (node_name, host_ip, CMD_IS_START),
-                            flush=True,
-                        )
+                        logger.bind(
+                            node=node_name, host_ip=host_ip, cmd=CMD_IS_START
+                        ).info("Node responded ready")
             if self._context._check_for_kill(poll_res):
                 self.kill()
                 return
@@ -393,7 +392,9 @@ class BrokerStateMachine(StateMachine):
                 sync_host_socket.send_multipart(
                     [address, b"", host_ip.encode("utf-8"), CMD_GO.encode("utf-8")]
                 )
-                print("%s sending %s to %s" % (host_ip, CMD_GO, name), flush=True)
+                logger.bind(host_ip=host_ip, cmd=CMD_GO, target=name).info(
+                    "Sending command to node"
+                )
 
             self.send("to_running")
 
@@ -447,11 +448,9 @@ class BrokerStateMachine(StateMachine):
                     socket, _ = poll_res[0]
                     address, _, broker_name, cmd = socket.recv_multipart()
                     broker_name = broker_name.decode("utf-8")
-                    print(
-                        "%s sent %s to %s."
-                        % (broker_name, cmd.decode("utf-8"), host_ip),
-                        flush=True,
-                    )
+                    logger.bind(
+                        peer=broker_name, host_ip=host_ip, cmd=cmd.decode("utf-8")
+                    ).info("Received broker exit command")
 
                     if broker_name in self._join_broker_left_to_acknowledge:
                         self._join_broker_left_to_acknowledge.remove(broker_name)
@@ -530,9 +529,11 @@ class BrokerStateMachine(StateMachine):
             if sock == self._join_node_sync_socket:
                 address, _, node_name, cmd = self._join_node_sync_socket.recv_multipart()
                 topic = node_name.decode("utf-8")
-                print(
-                    "%s received %s from %s" % (host_ip, cmd, topic), flush=True
-                )
+                logger.bind(
+                    host_ip=host_ip,
+                    cmd=cmd.decode("utf-8") if isinstance(cmd, bytes) else cmd,
+                    node=topic,
+                ).info("Received node exit request")
                 self._nodes_waiting_to_exit.add(topic)
                 self._release_local_node(topic)
 

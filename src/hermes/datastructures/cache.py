@@ -30,6 +30,7 @@ from typing import Dict, Any, Callable
 from dataclasses import dataclass
 from collections import defaultdict
 import threading
+from loguru import logger
 
 from hermes.utils.time_utils import get_time
 
@@ -103,9 +104,9 @@ class Cache:
                 request = self._request_queue.get(timeout=None)
                 self._process_request(request)
             except queue.Empty:
-                print(f"Timeout: no new cache fill request")
+                logger.debug("Timeout: no new cache fill request")
             except Exception as e:
-                print(f"Error in cache manager: {e}")
+                logger.opt(exception=e).error("Error in cache manager")
 
     def _process_request(self, request: DataRequest):
         """Process user request for the next element of interest.

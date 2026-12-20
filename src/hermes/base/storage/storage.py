@@ -37,14 +37,15 @@ import h5py
 import numpy as np
 from typing import Dict
 from multiprocessing.synchronize import Event as _Event
+from loguru import logger
+
+from hermes.utils.log import configure_process_logger
 
 try:
     import ffmpeg
 except ImportError as e:
-    print(
-        e,
-        "\nFFmpeg not installed, will crash if you configure streaming of video/audio.",
-        flush=True,
+    logger.opt(exception=e).warning(
+        "FFmpeg not installed; streaming video/audio will fail if configured"
     )
 try:
     # For Python 3.8+
@@ -177,10 +178,22 @@ class Storage(StorageInterface):
 
         Runs continuously, ignoring Ctrl+C interrupt, until owner Node triggers an exit.
         """
-        self._sm = StorageStateMachine(self, self._data_containers)
-        while self._sm.is_continue():
-            self._sm.run()
-        print("%s Storage safely exited." % self._log_tag, flush=True)
+        configure_process_logger(
+            log_dir=self._spec.log_dir,
+            node_id=f"{self._log_tag}_storage",
+        )
+        try:
+            self._sm = StorageStateMachine(self, self._data_containers)
+            while self._sm.is_continue():
+                self._sm.run()
+            logger.bind(log_tag=self._log_tag).info("Storage safely exited")
+        except Exception:
+            logger.bind(log_tag=self._log_tag).opt(exception=True).critical(
+                "Storage process crashed with an uncaught exception"
+            )
+            raise
+        finally:
+            logger.complete()
 
     def cleanup(self) -> None:
         """Stop stream-logging and wait for it to finish.
@@ -1335,9 +1348,8 @@ class Storage(StorageInterface):
             try:
                 self._finalize_writer_set(self._active_writers)
             except Exception as e:
-                print(
-                    "%s Error finalizing active files: %s" % (self._log_tag, e),
-                    flush=True,
+                logger.bind(log_tag=self._log_tag).opt(exception=e).error(
+                    "Error finalizing active files"
                 )
             self._active_writers = None
 
@@ -1354,13 +1366,15 @@ class Storage(StorageInterface):
             try:
                 future.result()
             except Exception as e:
-                print(
-                    "%s Error finalizing rotated chunk: %s" % (self._log_tag, e),
-                    flush=True,
+                logger.bind(log_tag=self._log_tag).opt(exception=e).error(
+                    "Error finalizing rotated chunk"
                 )
         self._closing_futures.clear()
 
-        print(self.get_session_summary(), flush=True)
+        logger.bind(
+            log_tag=self._log_tag,
+            unfinalized_files=self._unfinalized_files,
+        ).info(self.get_session_summary())
 
         # Close handles to the allocated shared memory for the `Streams`.
         for container in self._data_containers.values():

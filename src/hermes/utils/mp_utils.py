@@ -25,61 +25,7 @@
 #
 # ############
 
-from argparse import Namespace
-from multiprocessing import Queue
-from multiprocessing.synchronize import Event as _Event
 from typing import Callable
-
-from hermes.base.broker.broker import Broker
-
-
-def launch_broker(
-    args: Namespace,
-    node_specs: list[dict],
-    input_queue: "Queue[tuple[float, str]]",
-    is_ready_event: _Event,
-    is_quit_event: _Event,
-    is_done_event: _Event,
-) -> None:
-    """Builds the `Broker` using provided configurations and manage all the components of the experiment.
-
-    Meant to be used as a target for a spawned Process or Thread.
-
-    Args:
-        args (argparse.Namespace): HERMES top-level user input arguments for the experiment definition.
-        node_specs (list[dict]): Configuration dictionaries of the Broker's locally managed `Node`s.
-        input_queue (Queue[tuple[float, str]]): Multiprocessing queue to fan-out user keyboard inputs to all `Broker`s locally managed `Node`s.
-        is_ready_event (Event): Multiprocessing synchronization primitive indicating completion of `Broker`s setup and handshaking with `Node`s.
-        is_quit_event (Event): Multiprocessing synchronization primitive triggering to the `Broker` to gracefully wrap up and end.
-        is_done_event (Event): Multiprocessing synchronization primitive indicating that the `Broker` is finished and experiment ended.
-    """
-    local_broker: Broker = Broker(
-        host_ip=args.host_ip,
-        node_specs=node_specs,
-        is_ready_event=is_ready_event,
-        is_quit_event=is_quit_event,
-        is_done_event=is_done_event,
-        input_queue=input_queue,
-        is_master_broker=args.is_master_broker,
-    )
-
-    # Connect broker to remote publishers at the wearable PC to get data from the wearable sensors.
-    for ip in args.remote_publisher_ips:
-        local_broker.connect_to_remote_broker(addr=ip)
-
-    # Expose local wearable data to remote subscribers (e.g. edge server).
-    if args.remote_subscriber_ips:
-        local_broker.expose_to_remote_broker(args.remote_subscriber_ips)
-
-    # Subscribe to the KILL signal of a remote machine.
-    if args.is_remote_kill:
-        local_broker.subscribe_to_killsig(addr=args.remote_kill_ip)
-
-    # Only master host runs with duration, others wait for commands.
-    if args.is_master_broker:
-        local_broker(args.duration_s)
-    else:
-        local_broker()
 
 
 def launch_callable(obj: Callable, *args, **kwargs) -> None:

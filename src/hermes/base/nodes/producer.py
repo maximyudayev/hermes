@@ -29,6 +29,7 @@ from abc import abstractmethod
 from multiprocessing import Process, Event
 import threading
 from typing import Optional
+from loguru import logger
 import zmq
 import math
 
@@ -168,7 +169,7 @@ class Producer(ProducerInterface, Node):
         self._pub: zmq.SyncSocket = self._ctx.socket(zmq.XPUB)
         self._pub.connect("tcp://%s:%s" % (DNS_LOCALHOST, self._port_pub))
         while not self._connect():
-            print(f"Reconnecting {self.node_id}", flush=True)
+            logger.bind(node=self.node_id).warning("Reconnecting producer socket")
 
     def _activate_subscription_poller(self) -> None:
         self._poller.register(self._pub, zmq.POLLIN)
@@ -293,11 +294,11 @@ class Producer(ProducerInterface, Node):
         host, cmd = (
             self._sync.recv_multipart()
         )  # no need to read contents of the message.
-        print(
-            "%s received %s from %s."
-            % (self.node_id, cmd.decode("utf-8"), host.decode("utf-8")),
-            flush=True,
-        )
+        logger.bind(
+            node=self.node_id,
+            cmd=cmd.decode("utf-8"),
+            host=host.decode("utf-8"),
+        ).info("Received cleanup acknowledgement")
         self._pub.close(linger=0)
 
         # Join on the logging background process last, so that all things can finish in parallel.

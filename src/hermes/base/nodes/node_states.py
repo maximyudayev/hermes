@@ -28,6 +28,7 @@
 from typing import Optional
 import zmq
 from statemachine import StateMachine, State
+from loguru import logger
 
 from hermes.utils.zmq_utils import CMD_HELLO, CMD_IS_START
 
@@ -114,15 +115,11 @@ class NodeStateMachine(StateMachine):
                 sync_res = self._sync_poller.poll(500)
                 if sync_res:
                     host, cmd = self._sync.recv_multipart()
-                    print(
-                        "%s received %s from %s"
-                        % (
-                            self._context.node_id,
-                            cmd.decode("utf-8") if isinstance(cmd, bytes) else cmd,
-                            host.decode("utf-8") if isinstance(host, bytes) else host,
-                        ),
-                        flush=True,
-                    )
+                    cmd_str = cmd.decode("utf-8") if isinstance(cmd, bytes) else cmd
+                    host_str = host.decode("utf-8") if isinstance(host, bytes) else host
+                    logger.bind(
+                        node=self._context.node_id, cmd=cmd_str, host=host_str
+                    ).info("Received sync command")
                     self.to_sync()
 
         elif self.sync.is_active:
@@ -131,15 +128,11 @@ class NodeStateMachine(StateMachine):
                 [self._context.node_id.encode("utf-8"), CMD_IS_START.encode("utf-8")]
             )
             host, cmd = sync.recv_multipart()
-            print(
-                "%s received %s from %s."
-                % (
-                    self._context.node_id,
-                    cmd.decode("utf-8") if isinstance(cmd, bytes) else cmd,
-                    host.decode("utf-8") if isinstance(host, bytes) else host,
-                ),
-                flush=True,
-            )
+            cmd_str = cmd.decode("utf-8") if isinstance(cmd, bytes) else cmd
+            host_str = host.decode("utf-8") if isinstance(host, bytes) else host
+            logger.bind(
+                node=self._context.node_id, cmd=cmd_str, host=host_str
+            ).info("Received sync command")
             self.to_running()
 
         elif self.running.is_active:

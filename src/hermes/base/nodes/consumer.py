@@ -29,6 +29,7 @@ from multiprocessing import Event, Process
 from abc import abstractmethod
 from collections import OrderedDict
 from typing import Optional
+from loguru import logger
 import zmq
 
 from hermes.utils.mp_utils import launch_handler
@@ -211,11 +212,11 @@ class Consumer(ConsumerInterface, Node):
         host, cmd = (
             self._sync.recv_multipart()
         )  # no need to read contents of the message.
-        print(
-            "%s received %s from %s."
-            % (self.node_id, cmd.decode("utf-8"), host.decode("utf-8")),
-            flush=True,
-        )
+        logger.bind(
+            node=self.node_id,
+            cmd=cmd.decode("utf-8"),
+            host=host.decode("utf-8"),
+        ).info("Received cleanup acknowledgement")
         self._sub.close(linger=0)
 
         # Join on the logging background process last, so that all things can finish in parallel.

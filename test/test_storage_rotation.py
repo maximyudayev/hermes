@@ -248,7 +248,7 @@ class TestStorageRotation(unittest.TestCase):
             t.join(timeout=10.0)
             self.assertFalse(t.is_alive())
 
-            files = sorted(os.listdir(self.tmp_dir))
+            files = sorted(f for f in os.listdir(self.tmp_dir) if f != "log")
             self.assertEqual(files, ["sensor.hdf5"])
             with h5py.File(os.path.join(self.tmp_dir, "sensor.hdf5"), "r") as f:
                 seqs = f["node0/imu/seq"][:].squeeze()
@@ -570,7 +570,7 @@ class TestStorageRotation(unittest.TestCase):
             self.assertFalse(t.is_alive())
 
             # Only chunk 000 should remain on disk; pre-opened chunk 001 must have been discarded.
-            files = sorted(os.listdir(self.tmp_dir))
+            files = sorted(f for f in os.listdir(self.tmp_dir) if f != "log")
             self.assertEqual(files, ["early_0.hdf5"])
             with h5py.File(os.path.join(self.tmp_dir, "early_0.hdf5"), "r") as f:
                 seqs = f["node0/imu/seq"][:].reshape(-1)
