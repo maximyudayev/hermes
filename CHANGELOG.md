@@ -7,6 +7,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 <!-- insertion marker -->
+## [v0.6.1](https://github.com/maximyudayev/hermes/releases/tag/v0.6.1) - 2026-12-20
+
+<small>[Compare with 0.6.0](https://github.com/maximyudayev/hermes/compare/0.6.0...v0.6.1)</small>
+
+### Features
+
+- Structured JSON run logs for debugging ([6bf5414](https://github.com/maximyudayev/hermes/commit/6bf541411fb6f83a3cb591fc348cd5f85f7fee2b) by Maxim Yudayev).
+- Print session summary on exit ([e24251a](https://github.com/maximyudayev/hermes/commit/e24251a926378c99f3ccfeb43ac6983abc387620) by Maxim Yudayev).
+- Continuous optionally sessions saved as swappable rotated files for easier data management ([48247d3](https://github.com/maximyudayev/hermes/commit/48247d3d4cb43222ce173676ed6860c2dc027bb9) by Maxim Yudayev).
+
+### Bug Fixes
+
+- Missing remote broker sync states ([0995df5](https://github.com/maximyudayev/hermes/commit/0995df5d595f73869a56dc95d14c333706319e1f) by Maxim Yudayev).
+- Stale `init_time` import ([0a70f5d](https://github.com/maximyudayev/hermes/commit/0a70f5d1e2272d287951f41427d09ecd4b77ea8b) by Maxim Yudayev).
+
+### Performance Improvements
+
+- Improved SW timestamping across platforms ([0848e21](https://github.com/maximyudayev/hermes/commit/0848e212b1ee3ef89ac2eeef7e104a9fda56d24f) by Maxim Yudayev).
+
+
 ## [0.6.0](https://github.com/maximyudayev/hermes/releases/tag/0.6.0) - 2026-10-11
 
 <small>[Compare with 0.5.1](https://github.com/maximyudayev/hermes/compare/0.5.1...0.6.0)</small>

@@ -3416,7 +3416,7 @@ wheels = [
 
 [[package]]
 name = "pysio-hermes"
-version = "0.6.0"
+version = "0.6.1"
 source = { editable = "." }
 dependencies = [
     { name = "ffmpeg-python" },
